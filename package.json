@@ -1,0 +1,11 @@
+{
+  "name": "living-shaders",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preview": "bun scripts/preview.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}
