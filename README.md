@@ -9,7 +9,7 @@ It is an official-style mod: it patches nothing in the app, and it never stores 
 | Theme | Idle | Thinking | A tool call | A subagent | An error | Finished |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Aurora** | green curtains over a dark ridge | blue and violet folds | a ring of light | a wandering light | crimson sky | gold and emerald |
-| **Ink** | pale ink on black water | deep blue ink | a drop lands | a small koi | vermilion | seams of gold leaf |
+| **Ink** | pale ink on black water | deep blue ink | a drop lands | a small drop spreading in rings | vermilion | seams of gold leaf |
 | **Abyss** | faint light in deep water | glowing plankton gathers | a sonar ping | a jellyfish | red water, black ink | golden sunbeams |
 | **Event Horizon** | a black hole and its blue disk | the disk turns violet | a star falls in | a moon | the disk tears, red | a jet of light |
 | **Hearth** | low fire over coals | violet-edged flames | a fan of sparks | a hanging lantern | smoke and dull red | tall golden fire |

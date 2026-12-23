@@ -146,21 +146,16 @@ const view = picture(p => {
   const blot = exp(-dot(vec2(at - from), vec2(at - from)) * 130) * exp(-k.y * 3) * smoothstep(1, 0.7, k.y)
   c = vec3(c + ink * (ring * 0.32 + blot * 0.35))
 
-  // Each subagent is a small koi, white with a red back.
+  // Each subagent is a drop of bright ink, spreading in small uneven rings.
   for (const i of range(4)) {
     const phase = time * (0.17 + 0.02 * i) + i * 1.9
-    const here = vec2(aspect * (0.14 + 0.24 * i) + 0.06 * sin(phase), 0.82 + 0.035 * sin(phase * 1.6 + i))
-    const facing = mix(-1, 1, smoothstep(-0.12, 0.12, cos(phase)))
-    const d = vec2(at - here)
-    const along = d.x * facing
-    const wave = 0.0035 * sin(along * 95 + time * 3) * smoothstep(0.015, -0.035, along)
-    const across = d.y + wave
-    const trunk = smoothstep(1.12, 0.82, length(vec2(along / 0.032, across / 0.0098)))
-    const tail = smoothstep(0.0016, 0, abs(across) - 0.42 * max(-0.026 - along, 0)) * smoothstep(-0.058, -0.053, along) * step(along, -0.024)
-    const patch = smoothstep(0.35, 0.6, noise(vec2(along * 70 + i * 7, across * 60 + 3)))
-    const here1 = clamp(v.agents - i, 0, 1)
-    c = vec3(c + ink * here1 * exp(-dot(d, d) * 420) * 0.16)
-    c = vec3(mix(c, mix(vec3(0.93, 0.9, 0.84), vec3(0.95, 0.36, 0.16), patch), here1 * max(trunk, tail) * 0.92))
+    const d = vec2(at - vec2(aspect * (0.14 + 0.24 * i) + 0.05 * sin(phase), 0.8 + 0.03 * sin(phase * 1.6 + i)))
+    const uneven = noise(vec2(d.x * 16 + i * 7 + time * 0.12, d.y * 16 + i * 3))
+    const r = length(d) * (0.72 + 0.56 * uneven)
+    const ripple = pow(0.5 + 0.5 * sin(r * 330 - time * 0.9 + i * 2), 4) * smoothstep(0.008, 0.02, r) * smoothstep(0.075, 0.02, r)
+    const heart = exp(-r * r * 14000)
+    const halo = exp(-r * r * 900) * 0.22
+    c = vec3(c + clamp(v.agents - i, 0, 1) * (ink * (halo + ripple * 0.62) + mix(ink, vec3(1), 0.4) * heart * 0.6))
   }
 
   return vec4(vec3(c + (hash(p.pixel) - 0.5) / 255), 1)
