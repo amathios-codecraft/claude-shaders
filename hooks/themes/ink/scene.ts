@@ -4,7 +4,7 @@ import {
 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
-// Ink on wet paper, after suminagashi: a light theme. What each number means: ../../mood.ts.
+// Pale ink on black water, after suminagashi. What each number means: ../../mood.ts.
 // A shader file can't import another, so every theme carries its own copy of what
 // lasts between frames and the noise.
 const v = values({
@@ -96,15 +96,15 @@ const view = picture(p => {
   const above = y - from.y
   const column = smoothstep(left - 0.12, left + 0.12, x) * smoothstep(right + 0.12, right - 0.12, x)
 
-  // Black ink with a little blue in it, deeper blue in thought.
-  const ink1 = mix(vec3(0.17, 0.22, 0.3), vec3(0.13, 0.17, 0.56), think * 0.9)
-  const ink2 = mix(ink1, vec3(0.16, 0.32, 0.27), v.done * 0.8)
-  const ink3 = mix(ink2, vec3(0.8, 0.47, 0.07), wait * 0.92)
-  const ink = vec3(mix(ink3, vec3(0.82, 0.14, 0.09), red))
+  // Silver ink with a little blue in it, deep blue in thought.
+  const ink1 = mix(vec3(0.58, 0.67, 0.8), vec3(0.3, 0.38, 1), think * 0.9)
+  const ink2 = mix(ink1, vec3(0.36, 0.6, 0.52), v.done * 0.8)
+  const ink3 = mix(ink2, vec3(1, 0.62, 0.16), wait * 0.92)
+  const ink = vec3(mix(ink3, vec3(1, 0.2, 0.13), red))
 
-  // Paper: warm, with a few long fibres.
+  // Black paper under the water, with a few long fibres.
   const fibre = noise(vec2(x * 160 + 9 * noise(vec2(x * 3, y * 5)), y * 22)) - 0.5
-  let c = vec3(vec3(0.957, 0.937, 0.893) + fibre * 0.016 + 0.01 * (noise(vec2(at * 3)) - 0.5))
+  let c = vec3(vec3(0.03, 0.033, 0.045) + fibre * 0.012 + 0.012 * (noise(vec2(at * 3)) - 0.5))
 
   // The bath: noise pulled through noise, and rings of ink along its levels.
   // Moods change its depth and color, never its shape: a bath that lurched would flash.
@@ -112,36 +112,41 @@ const view = picture(p => {
   const bend = vec2(noise(vec2(x * 1.4 + slow, y * 1.4 + 2)), noise(vec2(x * 1.4 + 5.2, y * 1.4 - slow + 8)))
   const bend2 = vec2(noise(vec2(x * 2.6 + bend.x * 2 - slow, y * 2.6 + bend.y * 2)), noise(vec2(x * 2.6 + bend.y * 2 + 4, y * 2.6 - bend.x * 2 + slow)))
   const level = noise(vec2(x * 1.25 + bend.x * 1.7 + bend2.x * 0.7, y * 1.25 + bend.y * 1.7 + bend2.y * 0.7 + slow * 0.6))
-  const rings = pow(0.5 + 0.5 * sin(level * 42), 3)
+  const swirl = 0.5 + 0.5 * sin(level * 42)
+  const rings = pow(swirl, 4)
+  // The wet edge of each ring catches the light.
+  const glint = pow(swirl, 26)
+  // Finer rings between them, as from a thinner brush.
+  const fine = pow(0.5 + 0.5 * sin(level * 168 + 1.5), 7)
   // It keeps to the sides and corners, and leaves the middle to the words.
   const off = vec2((p.uv.x - 0.5) * 1.75, (p.uv.y - 0.46) * 1.35)
   const margin = smoothstep(0.22, 1, length(off))
   const wash = smoothstep(0.35, 0.8, level)
-  const depth = (0.34 + 0.24 * energy + 0.2 * think + 0.2 * wait + 0.3 * red + 0.05 * v.done) * breath
-  const soaked = clamp((0.16 + 0.84 * margin) * (rings * 0.62 + wash * 0.5) * depth * 1.5, 0, 0.86)
-  c = vec3(mix(c, ink, soaked))
+  const depth = (0.44 + 0.2 * energy + 0.2 * think + 0.2 * wait + 0.3 * red + 0.05 * v.done) * breath
+  const lit = (0.16 + 0.84 * margin) * depth
+  c = vec3(c + ink * lit * (rings * 0.55 + fine * 0.24 + wash * 0.26) + mix(ink, vec3(1), 0.35) * lit * glint * 0.4)
 
   // Trouble bleeds in from the edges.
   const bleed = smoothstep(0.5, 1.15, length(off) + 0.5 * (bend2.x - 0.5)) * red
-  c = vec3(mix(c, vec3(0.8, 0.12, 0.08), bleed * 0.5))
+  c = vec3(mix(c, vec3(0.42, 0.03, 0.03), bleed * 0.5))
 
   // Done: gold leaf runs along the cracks, and catches the light once.
-  const seam = 0.6 * noise(vec2(x * 2.1 + bend.y + 11, y * 2.1 + bend.x)) + 0.4 * noise(vec2(x * 4.9 + 3, y * 4.9 + 17))
+  const seam = 0.55 * noise(vec2(x * 2.1 + bend.y + 11, y * 2.1 + bend.x)) + 0.33 * noise(vec2(x * 4.9 + 3, y * 4.9 + 17)) + 0.12 * noise(vec2(x * 13 + 5, y * 13 + 2))
   const vein = smoothstep(0.014, 0.004, abs(seam - 0.5))
   const shine = 0.8 + 0.2 * noise(vec2(at * 42)) + 0.5 * swell
-  c = vec3(mix(c, vec3(0.83, 0.61, 0.16) * shine, vein * v.done * smoothstep(0, 1.2, k.w) * (0.25 + 0.75 * margin) * 0.92))
+  c = vec3(mix(c, vec3(0.95, 0.72, 0.26) * shine, vein * v.done * smoothstep(0, 1.2, k.w) * (0.25 + 0.75 * margin) * 0.92))
 
   // Writing pulls fine brush hairs up from the message box.
   const hairs = 0.5 * noise(vec2(x * 27, y * 1.8 - time * 0.35)) + 0.5 * noise(vec2(x * 71 + 9, y * 2.6 - time * 0.55))
-  c = vec3(mix(c, ink, write * column * smoothstep(-0.02, 0.03, above) * exp(-max(above, 0) * 3.4) * pow(hairs, 2.2) * 0.75))
+  c = vec3(c + ink * write * column * smoothstep(-0.02, 0.03, above) * exp(-max(above, 0) * 3.4) * pow(hairs, 2.6) * 0.8)
 
   // A tool call is a drop landing: one ring runs out through the wet.
   const away = length(vec2(at - from))
   const ring = exp(-pow((away - 0.04 - k.y * 0.85) * 21, 2)) * exp(-k.y * 2.4) * smoothstep(1, 0.7, k.y)
   const blot = exp(-dot(vec2(at - from), vec2(at - from)) * 130) * exp(-k.y * 3) * smoothstep(1, 0.7, k.y)
-  c = vec3(mix(c, ink, clamp(ring * 0.3 + blot * 0.35, 0, 1)))
+  c = vec3(c + ink * (ring * 0.32 + blot * 0.35))
 
-  // Each subagent is a small ink fish.
+  // Each subagent is a small koi, white with a red back.
   for (const i of range(4)) {
     const phase = time * (0.17 + 0.02 * i) + i * 1.9
     const here = vec2(aspect * (0.14 + 0.24 * i) + 0.06 * sin(phase), 0.82 + 0.035 * sin(phase * 1.6 + i))
@@ -152,7 +157,10 @@ const view = picture(p => {
     const across = d.y + wave
     const trunk = smoothstep(1.12, 0.82, length(vec2(along / 0.032, across / 0.0098)))
     const tail = smoothstep(0.0016, 0, abs(across) - 0.42 * max(-0.026 - along, 0)) * smoothstep(-0.058, -0.053, along) * step(along, -0.024)
-    c = vec3(mix(c, mix(ink, vec3(0.1, 0.12, 0.2), 0.6), clamp(v.agents - i, 0, 1) * max(trunk, tail) * 0.88))
+    const patch = smoothstep(0.35, 0.6, noise(vec2(along * 70 + i * 7, across * 60 + 3)))
+    const here1 = clamp(v.agents - i, 0, 1)
+    c = vec3(c + ink * here1 * exp(-dot(d, d) * 420) * 0.16)
+    c = vec3(mix(c, mix(vec3(0.93, 0.9, 0.84), vec3(0.95, 0.36, 0.16), patch), here1 * max(trunk, tail) * 0.92))
   }
 
   return vec4(vec3(c + (hash(p.pixel) - 0.5) / 255), 1)

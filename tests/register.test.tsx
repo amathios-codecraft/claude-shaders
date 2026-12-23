@@ -139,7 +139,7 @@ test('a right click on bare ground moves to the next theme', async ($, on) => {
   expect((await menu.find({ key: 'next-background' }))?.text).toMatch(/Next background Ink/)
   await menu.press({ key: 'next-background' })
   await clock.settle()
-  expect(themes.at(-1)).toMatchObject({ backdrop: { scene: 'ink' }, overrideColorScheme: 'light' })
+  expect(themes.at(-1)).toMatchObject({ backdrop: { scene: 'ink' } })
   expect((await menu.find({ key: 'next-background' }))?.text).toMatch(/Abyss/)
   await menu.unmount()
 

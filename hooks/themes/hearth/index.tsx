@@ -16,7 +16,6 @@ export const anchors = {
 export const { look, problems } = defineLook({
   name: 'hearth',
   label: 'Hearth',
-  mode: 'dark',
   anchors,
   roles: { accent: '#ef8f4c', danger: '#ea5f5a', success: '#8fbf6a', warning: '#e8b552', pro: '#b993ec' },
   glass: 0.78,

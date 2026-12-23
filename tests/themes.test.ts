@@ -23,6 +23,10 @@ describe('themes', () => {
     }
   })
 
+  test('every theme is dark', () => {
+    for (const { look } of Object.values(THEMES)) expect(look.overrideColorScheme).toBe('dark')
+  })
+
   test('each still image is within what the app draws', () => {
     // Many short tags can double in length when the app writes them out again.
     for (const still of Object.values(STILLS)) expect(still.length < 55_000).toBe(true)

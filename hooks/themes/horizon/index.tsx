@@ -16,7 +16,6 @@ export const anchors = {
 export const { look, problems } = defineLook({
   name: 'horizon',
   label: 'Event Horizon',
-  mode: 'dark',
   anchors,
   roles: { accent: '#7fa6f2', danger: '#ea626b', success: '#69c992', warning: '#e0a94f', pro: '#b08cf2' },
   glass: 0.76,

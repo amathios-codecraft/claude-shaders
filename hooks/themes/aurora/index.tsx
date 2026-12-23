@@ -16,7 +16,6 @@ export const anchors = {
 export const { look, problems } = defineLook({
   name: 'aurora',
   label: 'Aurora',
-  mode: 'dark',
   anchors,
   roles: { accent: '#4fc3a1', danger: '#e5616a', success: '#6fcf8a', warning: '#e0a84e', pro: '#a58bf0' },
   glass: 0.76,

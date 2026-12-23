@@ -16,7 +16,6 @@ export const anchors = {
 export const { look, problems } = defineLook({
   name: 'abyss',
   label: 'Abyss',
-  mode: 'dark',
   anchors,
   roles: { accent: '#3cc0c6', danger: '#e8616a', success: '#5fcf98', warning: '#e3ab50', pro: '#9a90f2' },
   glass: 0.76,

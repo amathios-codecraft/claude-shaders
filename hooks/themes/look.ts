@@ -35,8 +35,6 @@ export type LookSpec = {
   /** The theme's name for /shader, and its scene's. */
   name: string
   label: string
-  /** A scene is made for one mode, and brings that mode with it. */
-  mode: 'light' | 'dark'
   anchors: Anchors
   roles: Roles
   /**
@@ -47,13 +45,13 @@ export type LookSpec = {
   voice: Voice
 }
 
-/** A theme's whole look, and what the design system says of its colors. */
-export function defineLook({ name, label, mode, anchors, roles, glass, voice }: LookSpec) {
-  const { theme, problems } = makeColors({ label, only: mode, roles, [mode]: { gray: { anchors } } })
+/** A theme's whole look, always dark, and what the design system says of its colors. */
+export function defineLook({ name, label, anchors, roles, glass, voice }: LookSpec) {
+  const { theme, problems } = makeColors({ label, only: 'dark', roles, dark: { gray: { anchors } } })
   const look: ThemeSetArgs = {
     colors: theme,
     backdrop: { scene: name, glass: { blur: 20, tint: anchors['surface-0'], opacity: glass } },
-    overrideColorScheme: mode,
+    overrideColorScheme: 'dark',
     sound: cues(voice),
   }
   return { look, problems }

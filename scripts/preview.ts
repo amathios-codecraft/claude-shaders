@@ -78,13 +78,13 @@ const [W, H] = [84, 53]
 /**
  * Some rows of the busiest it gets: a beat every second while moods change.
  * Counts, for each spot, how often it swings lighter and darker by a tenth
- * within one second. A light scene flashes on less, so it is held to less.
+ * within one second.
  */
 function watchFlashes(theme: string, from: number, to: number): Done {
   const player = load(theme)
   for (let t = 0; t < 5; t += STEP) player.step(STEP, REST)
   const spots = Array.from({ length: W * (to - from) }, () => ({ low: 1, high: 0, isUp: false, swings: [] as number[] }))
-  const swing = THEMES[theme]?.look.overrideColorScheme === 'light' ? 0.06 : 0.1
+  const swing = 0.1
   let worst = 0
   let over = 0
   for (let i = 0; i < 12 * 30; i++) {
