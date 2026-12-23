@@ -1,5 +1,12 @@
 # Version History
 
+## 0.2.0 — 2026-12-23
+- Add the Ink, Abyss, Event Horizon and Hearth themes
+- Add Next background to the right-click menu, and /shader next
+- Add quiet sounds for done, needs you and failed, off until turned on in the title bar
+- Add a script that starts the app on an NVIDIA card (untested)
+- Check text readability in the offline preview, and draw every theme in one run
+
 ## 0.1.0 — 2026-12-23
 - Add a full-window shader background that follows what Claude is doing
 - Add the Aurora theme, with a still picture for Reduce Motion
