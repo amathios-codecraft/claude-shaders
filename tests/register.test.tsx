@@ -3,6 +3,7 @@ import type { Engine } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import { STUMBLE } from '../hooks/mood'
+import { THEMES } from '../hooks/themes'
 
 const PLUGIN = 'living-shaders'
 const TURN = { turnId: 't1' } as const
@@ -122,4 +123,62 @@ test('a session that was turned off sets no theme', async ($, on) => {
   const { themes } = engine(on, { pick: { theme: 'off', over: 'aurora' } })
   await start($)
   expect(themes).toHaveLength(0)
+})
+
+test('a right click on bare ground moves to the next theme', async ($, on) => {
+  const { clock, themes } = engine(on)
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine</Text>
+  })
+  await start($)
+  const open = (props: object) =>
+    $.ui.mount({ plugin: PLUGIN, component: 'ContextMenu', requestId: 'menu', surface: 'desktop', props })
+
+  const menu = await open({})
+  expect((await menu.find({ key: 'next-background' }))?.text).toMatch(/Next background Ink/)
+  await menu.press({ key: 'next-background' })
+  await clock.settle()
+  expect(themes.at(-1)).toMatchObject({ backdrop: { scene: 'ink' }, overrideColorScheme: 'light' })
+  expect((await menu.find({ key: 'next-background' }))?.text).toMatch(/Abyss/)
+  await menu.unmount()
+
+  const onLink = await open({ link: { href: 'https://example.com/' } })
+  expect(await onLink.find({ key: 'next-background' })).toBe(undefined)
+  await onLink.unmount()
+})
+
+test('a build that takes no sound still gets the look', async ($, on) => {
+  const seen: { sound?: unknown }[] = []
+  on('theme.set', (_, e, next) => {
+    seen.push(e as { sound?: unknown })
+    if ((e as { sound?: unknown }).sound !== undefined) throw new Error('unknown attribute sound')
+    return { value: { isDrawn: true, requestId: 'backdrop' } }
+  })
+  on('command.register', () => ({ value: { command: 'shader' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  mock.store(on)
+  mock.clock(on)
+  await start($)
+  expect(seen.at(-1)?.sound).toBe(undefined)
+  expect(seen.at(-1)).toMatchObject({ backdrop: { scene: 'aurora' } })
+})
+
+test('every theme draws its own shader over its own still', async ($, on) => {
+  engine(on)
+  await start($)
+  const stills = new Set<unknown>()
+  for (const scene of Object.keys(THEMES)) {
+    const ui = await $.ui.mount({
+      plugin: PLUGIN,
+      component: 'Backdrop',
+      requestId: 'backdrop',
+      surface: 'desktop',
+      props: { scene, plugin: PLUGIN, glass: false },
+    })
+    expect(await ui.find({ type: 'Shader' })).toBeDefined()
+    stills.add((await ui.find({ type: 'Svg' }))?.props.source)
+    await ui.unmount()
+  }
+  expect(stills.size).toBe(Object.keys(THEMES).length)
 })

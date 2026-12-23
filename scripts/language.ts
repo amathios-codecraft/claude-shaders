@@ -39,6 +39,7 @@ function lift(fn: Fn) {
 }
 const flat = (xs: Num[]) => xs.flatMap(x => (x instanceof Vec ? x.v : [Number(x)]))
 const wide = (n: number) => (...xs: Num[]) => {
+  if (xs.length === n && xs.every(x => typeof x === 'number')) return new Vec(xs as number[])
   const all = flat(xs)
   if (all.length !== 1 && all.length !== n) throw new Error(`vec${n} was given ${all.length} lanes`)
   return new Vec(all.length === 1 ? Array(n).fill(all[0]) : all)
@@ -51,11 +52,30 @@ const OPS: Record<string, Fn> = {
   '/': (a, b) => a / b,
   '%': (a, b) => a % b,
 }
-const LIFTED = Object.fromEntries(Object.entries(OPS).map(([k, fn]) => [k, lift(fn)]))
+/** An operator over lanes. Written out by width, as it is most of the work. */
+function operator(fn: (a: number, b: number) => number) {
+  return (a: Num, b: Num): Num => {
+    if (typeof a === 'number') {
+      if (typeof b === 'number') return finite(fn(a, b))
+      const q = b.v
+      const out = new Array<number>(q.length)
+      for (let i = 0; i < q.length; i++) out[i] = finite(fn(a, q[i]!))
+      return new Vec(out)
+    }
+    const p = a.v
+    const out = new Array<number>(p.length)
+    if (typeof b === 'number') for (let i = 0; i < p.length; i++) out[i] = finite(fn(p[i]!, b))
+    else for (let i = 0; i < p.length; i++) out[i] = finite(fn(p[i]!, b.v[i]!))
+    return new Vec(out)
+  }
+}
+const LIFTED = Object.fromEntries(Object.entries(OPS).map(([k, fn]) => [k, operator(fn as (a: number, b: number) => number)]))
 const clamp = (x: number, a: number, b: number) => Math.min(Math.max(x, a), b)
 const dot = (a: Num, b: Num) => {
-  const [p, q] = [flat([a]), flat([b])]
-  return p.reduce((sum, x, i) => sum + x * q[i]!, 0)
+  if (!(a instanceof Vec) || !(b instanceof Vec)) return (a as number) * (b as number)
+  let sum = 0
+  for (let i = 0; i < a.v.length; i++) sum += a.v[i]! * b.v[i]!
+  return sum
 }
 
 const NAMES: Record<string, string> = { '+': '__add', '-': '__sub', '*': '__mul', '/': '__div', '%': '__rem' }
@@ -120,7 +140,6 @@ export type Player = {
 
 /** Loads a theme's shader file, for a window of these points. */
 export function play(source: string, window: readonly [number, number], composer: readonly number[]): Player {
-  const globals: Record<string, unknown> = { time: 0, dt: 0, first: true, frame: 0, still: 0 }
   const current: Record<string, number> = {}
   const spec: { passes?: unknown[] } = {}
   let picture: ((p: Pixel) => Vec) | undefined
@@ -129,8 +148,14 @@ export function play(source: string, window: readonly [number, number], composer
   const one = Object.fromEntries(
     (['abs', 'sign', 'floor', 'trunc', 'sqrt', 'sin', 'cos', 'exp', 'log', 'tanh'] as const).map(k => [k, lift(Math[k])]),
   )
+  /** What a shader file imports. The numbers that change are set on it before each frame. */
   const library: Record<string, unknown> = {
     ...one,
+    time: 0,
+    dt: 0,
+    first: true,
+    frame: 0,
+    still: 0,
     PI: Math.PI,
     fract: lift(x => x - Math.floor(x)),
     min: lift((a, b) => Math.min(a, b)),
@@ -168,9 +193,8 @@ export function play(source: string, window: readonly [number, number], composer
     picture: (color: (p: Pixel) => Vec) => (picture = color),
     shader: (given: object) => Object.assign(spec, given),
   }
-  const shared = new Proxy(library, { get: (all, k: string) => (k in globals ? globals[k] : all[k]) })
   new Function('require', 'exports', ...Object.values(NAMES), compile(source))(
-    () => shared,
+    () => library,
     {},
     ...Object.keys(NAMES).map(k => LIFTED[k]),
   )
@@ -187,7 +211,7 @@ export function play(source: string, window: readonly [number, number], composer
   return {
     step(dt, values) {
       Object.assign(current, values)
-      globals.dt = dt
+      library.dt = dt
       for (const b of buffers) {
         if (b.options.once && b.isDrawn) continue
         const next: number[][] = []
@@ -195,9 +219,9 @@ export function play(source: string, window: readonly [number, number], composer
         b.data = next
         b.isDrawn = true
       }
-      globals.first = false
-      globals.time = (globals.time as number) + dt
-      globals.frame = (globals.frame as number) + 1
+      library.first = false
+      library.time = (library.time as number) + dt
+      library.frame = (library.frame as number) + 1
     },
     paint(w, h, from = 0, to = h) {
       const out = new Uint8Array(w * (to - from) * 3)

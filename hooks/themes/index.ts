@@ -1,20 +1,24 @@
 import type { ThemeSetArgs } from 'claude-code'
 
 import type { Signals } from '../mood'
+import { abyss } from './abyss'
 import { aurora } from './aurora'
 import type { DesktopElements, Drawing } from './elements'
+import { hearth } from './hearth'
+import { horizon } from './horizon'
+import { ink } from './ink'
 
 export type Theme = {
   label: string
   /** One line for the /shader list. */
   hint: string
-  /** The app's colors and glass. Its scene is the theme's own name. */
+  /** The app's colors, glass and cues. Its scene is the theme's own name. */
   look: ThemeSetArgs
   draw: (elements: DesktopElements, signals: Signals) => Drawing
 }
 
 /** Every theme, by the name /shader takes. Add one here and in plugin.json's options. */
-export const THEMES: Readonly<Record<string, Theme>> = { aurora }
+export const THEMES: Readonly<Record<string, Theme>> = { aurora, ink, abyss, horizon, hearth }
 
 export const DEFAULT_THEME = 'aurora'
 
@@ -34,6 +38,12 @@ export function chosen(pick: unknown, configured: string | undefined): string {
 export function findTheme(want: string): string | undefined {
   const names = Object.keys(THEMES)
   return names.find(name => name === want) ?? names.find(name => name.startsWith(want))
+}
+
+/** The theme after this one, round and round; the first when there is none. */
+export function nextTheme(current: string): string {
+  const names = Object.keys(THEMES)
+  return names[(names.indexOf(current) + 1) % names.length] ?? DEFAULT_THEME
 }
 
 export function menu(current: string): string {

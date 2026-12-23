@@ -1,7 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { type Host, Mood } from './mood'
-import { chosen, findTheme, menu, type Pick, THEMES } from './themes'
+import { chosen, findTheme, menu, nextTheme, type Pick, THEMES } from './themes'
 
 const COMMAND = 'shader'
 const STORE_PICK = 'pick'
@@ -9,13 +9,30 @@ const STORE_PICK = 'pick'
 async function show($: EngineInterface, name: string) {
   const theme = THEMES[name]
   if (theme === undefined) return
-  const set = await $.theme.set(theme.look)
+  const { sound, ...silent } = theme.look
+  // A build that takes no sound refuses the whole look: it still gets the rest.
+  const set = await $.theme.set({ ...silent, sound }).catch(() => $.theme.set(silent))
   if (!set.isDrawn) $.ui.log(set.reason, { to: 'debug' })
+}
+
+/** What shows in this session, and the settings' theme that /shader picks over. */
+type Shown = { theme: string; readonly configured: string | undefined }
+
+async function choose($: EngineInterface, shown: Shown, name: string) {
+  const wasOn = shown.theme !== 'off'
+  shown.theme = name
+  const pick: Pick = { theme: name, over: shown.configured ?? null }
+  await $.store.set(STORE_PICK, pick)
+  // One theme stands per session, whoever set it: clear only when it was ours.
+  if (name !== 'off') await show($, name)
+  else if (wasOn) await $.theme.clear()
+  // The right-click row names the next theme.
+  $.ui.invalidate('ui.render')
 }
 
 export const register: Register = (on, options) => {
   const configured = typeof options.theme === 'string' ? options.theme : undefined
-  let current = chosen(undefined, configured)
+  const shown: Shown = { theme: chosen(undefined, configured), configured }
   // Both are wired once the session starts, when there is a clock and a screen.
   const host: Host = { after: () => {}, changed: () => {} }
   const mood = new Mood(host)
@@ -23,41 +40,40 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     host.after = (ms, fn) => void $.clock.after(ms, fn)
     host.changed = () => {
-      if (current !== 'off') $.ui.invalidate('ui.render')
+      if (shown.theme !== 'off') $.ui.invalidate('ui.render')
     }
-    current = chosen(await $.store.get(STORE_PICK), configured)
+    shown.theme = chosen(await $.store.get(STORE_PICK), configured)
     await $.command.register({
       name: COMMAND,
       description: 'Pick the living background, or turn it off',
-      argumentHint: `[${[...Object.keys(THEMES), 'off'].join('|')}]`,
+      argumentHint: `[${[...Object.keys(THEMES), 'next', 'off'].join('|')}]`,
       immediate: true,
     })
-    await show($, current)
+    await show($, shown.theme)
     return next(e)
   })
 
   on('command.run', { command: COMMAND }, async ($, e) => {
     const want = e.args.trim().toLowerCase()
-    if (want === '') return { text: menu(current) }
+    if (want === '') return { text: menu(shown.theme) }
 
     // Bare "on" goes back to the settings' theme, or the first one if that is off.
     const fallback = chosen(undefined, configured)
     const name =
-      want === 'off' ? 'off' : want === 'on' ? (fallback === 'off' ? Object.keys(THEMES)[0] : fallback) : findTheme(want)
-    if (name === undefined) return { text: `No theme called "${want}".\n${menu(current)}` }
+      want === 'off'
+        ? 'off'
+        : want === 'on'
+          ? fallback === 'off' ? nextTheme('off') : fallback
+          : want === 'next' ? nextTheme(shown.theme) : findTheme(want)
+    if (name === undefined) return { text: `No theme called "${want}".\n${menu(shown.theme)}` }
 
-    const wasOn = current !== 'off'
-    current = name
-    const pick: Pick = { theme: name, over: configured ?? null }
-    await $.store.set(STORE_PICK, pick)
-
-    if (name === 'off') {
-      // One theme stands per session, whoever set it: clear only when it was ours.
-      if (wasOn) await $.theme.clear()
-      return { text: `The living background is off. /${COMMAND} on brings it back.` }
+    await choose($, shown, name)
+    return {
+      text:
+        name === 'off'
+          ? `The living background is off. /${COMMAND} on brings it back.`
+          : `The background is now ${THEMES[name]?.label}.`,
     }
-    await show($, current)
-    return { text: `The background is now ${THEMES[name]?.label}.` }
   })
 
   // --- What Claude is doing ------------------------------------------------
@@ -111,5 +127,18 @@ export const register: Register = (on, options) => {
     if (e.surface !== 'desktop' || e.props.plugin !== $.plugin.name) return next(e)
     const theme = THEMES[e.props.scene]
     return theme === undefined ? next(e) : theme.draw($.ui.resolve(e), mood.signals())
+  })
+
+  on('ui.render', { component: 'ContextMenu' }, ($, e, next) => {
+    // Only on bare ground: a menu on a link, code or a selection is about that.
+    const { link, code, selection } = e.props
+    if (link !== undefined || code !== undefined || selection !== undefined) return next(e)
+    const { Button, Text } = $.ui.resolve(e)
+    const name = nextTheme(shown.theme)
+    return (
+      <Button key="next-background" onPress={() => choose($, shown, name)}>
+        {shown.theme === 'off' ? 'Show the living background' : 'Next background'} <Text dimColor>{THEMES[name]?.label}</Text>
+      </Button>
+    )
   })
 }
