@@ -1,0 +1,15 @@
+{
+  "name": "living-shaders",
+  "version": "0.1.0",
+  "description": "A living shader behind the Claude desktop app that reacts as Claude thinks, writes, uses tools, fails or finishes.",
+  "author": { "name": "Nikon" },
+  "userConfig": {
+    "theme": {
+      "type": "string",
+      "title": "Background theme",
+      "description": "The shader drawn behind the conversation. /shader switches it in a session.",
+      "default": "aurora",
+      "options": ["aurora", "off"]
+    }
+  }
+}
