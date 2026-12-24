@@ -4,9 +4,18 @@ import type { Signals } from '../mood'
 import type { DesktopElements, Drawing } from './elements'
 import { abyss } from './abyss'
 import { aurora } from './aurora'
+import { caustics } from './caustics'
+import { clouds } from './clouds'
+import { contours } from './contours'
+import { ferrofluid } from './ferrofluid'
 import { flame } from './flame'
+import { glass } from './glass'
+import { glyphs } from './glyphs'
 import { hexes } from './hexes'
 import { horizon } from './horizon'
+import { lightning } from './lightning'
+import { oilslick } from './oilslick'
+import { smoke } from './smoke'
 
 export type Theme = {
   label: string
@@ -27,6 +36,15 @@ export const THEMES: Readonly<Record<string, Theme>> = {
   abyss,
   horizon,
   flame,
+  glass,
+  smoke,
+  contours,
+  caustics,
+  oilslick,
+  ferrofluid,
+  clouds,
+  glyphs,
+  lightning,
 }
 
 /** Themes that go by another name now. A choice saved under the old one still holds. */

@@ -10,7 +10,9 @@
       "description": "The shader drawn behind the conversation. /shader switches it in a session.",
       "default": "aurora",
       "options": [
-        "aurora", "hexes", "abyss", "horizon", "flame", "off"
+        "aurora", "hexes", "abyss", "horizon", "flame", "glass",
+        "smoke", "contours", "caustics", "oilslick", "ferrofluid", "clouds",
+        "glyphs", "lightning", "off"
       ]
     }
   }
