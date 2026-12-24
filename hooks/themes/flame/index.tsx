@@ -1,6 +1,6 @@
 import type { Theme } from '..'
 import { defineLook } from '../look'
-import { STILL } from './still'
+import { FACE, STILL } from './still'
 
 export const anchors = {
   'surface-0': '#140d0a',
@@ -14,22 +14,22 @@ export const anchors = {
 
 // A fire is for the dark.
 export const { look, problems } = defineLook({
-  name: 'hearth',
-  label: 'Hearth',
+  name: 'flame',
+  label: 'Flame',
   anchors,
-  roles: { accent: '#ef8f4c', danger: '#ea5f5a', success: '#8fbf6a', warning: '#e8b552', pro: '#b993ec' },
-  glass: 0.78,
+  roles: { accent: '#ef8f4c', danger: '#ea626a', success: '#6fcb8c', warning: '#e4af52', pro: '#b993ec' },
+  glass: 0.8,
   voice: { wave: 'triangle', done: ['G4', 'B4', 'D5'], ask: ['D4', 'G4'], error: ['G3', 'D#3'] },
 })
 
-export const hearth: Theme = {
-  label: 'Hearth',
-  hint: 'embers and slow fire in a dark room',
+export const flame: Theme = {
+  label: 'Flame',
+  hint: 'tall slow fire from the bottom of the window',
   look,
-  still: STILL,
+  face: FACE,
   draw: ({ Shader, Svg }, signals) => (
     <Shader module="./scene.ts" values={signals}>
-      <Svg source={STILL} alt="Embers glowing in a dark room" />
+      <Svg source={STILL} alt="Fire rising from below" />
     </Shader>
   ),
 }

@@ -1,6 +1,6 @@
 import type { Theme } from '..'
 import { defineLook } from '../look'
-import { STILL } from './still'
+import { FACE, STILL } from './still'
 
 export const anchors = {
   'surface-0': '#090b14',
@@ -26,7 +26,7 @@ export const horizon: Theme = {
   label: 'Event Horizon',
   hint: 'a black hole, its disk and the stars it bends',
   look,
-  still: STILL,
+  face: FACE,
   draw: ({ Shader, Svg }, signals) => (
     <Shader module="./scene.ts" values={signals}>
       <Svg source={STILL} alt="A black hole with a bright disk" />

@@ -1,12 +1,8 @@
-import {
-  abs, buffer, clamp, composer, dot, dt, exp, first, floor, fract, length, max, min, mix, picture, pow, range,
-  shader, sin, size, smoothstep, step, time, values, vec2, vec3, vec4,
-} from 'claude-code/shader'
+// Written by scripts/scenes.ts from scenes/abyss.ts. Change that, then run `bun run scenes`.
+import { abs, buffer, clamp, composer, dot, dt, exp, floor, fract, max, min, mix, picture, pow, range, shader, sin, size, smoothstep, step, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
-// The deep sea, lit from far above and by what lives in it. What each number means: ../../mood.ts.
-// A shader file can't import another, so every theme carries its own copy of what
-// lasts between frames and the noise.
+// What each number means: ../../mood.ts.
 const v = values({
   think: [0, 1],
   write: [0, 1],
@@ -19,15 +15,18 @@ const v = values({
 })
 
 const LONG_AGO = 9
+/** Seconds since the last frame, but never a leap. */
+const tick = () => min(dt, 0.05)
+const aspect = () => size.x / max(size.y, 1)
 
 // --- What lasts between frames ---------------------------------------------
-// Each is one texel. The app may clear them now and then, so all of them start
-// from what the values say, and never with a ring or a bloom under way.
+// The app may clear these now and then, so all of them start from what the
+// values say, and never with a ring or a bloom under way.
 
 /** think, write, error, wait: eased slowly, so a mood drifts in. */
 const mood: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
   const now = vec4(v.think, v.write, v.error, v.wait)
-  if (first) return now
+  if (flow.at(vec2(0)).z < 0.5) return now
   return vec4(mix(now, mood.at(vec2(0)), exp(-dt * 1.6)))
 })
 
@@ -51,13 +50,28 @@ const marks: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () 
   return vec4(beat, beatAge, done, doneAge)
 })
 
+/** Half an error is already plainly red. */
+const redness = (error: number) => 1 - (1 - error) * (1 - error) * (1 - error)
+/** A finished answer swells once, then rests. */
+const swelling = (age: number) => v.done * smoothstep(0, 0.7, age) * exp(-age * 0.9)
+/** Waiting breathes, about once in five seconds. */
+const breathing = (wait: number) => 1 - 0.3 * wait * (0.5 + 0.5 * sin(time * 1.25))
+
+/** A theme's own color as the mood has it: gold once done, amber while it waits, red in trouble. */
+const toned = (c: vec3, m: vec4) => {
+  const light = dot(c, vec3(0.3, 0.55, 0.15))
+  const gold = mix(c, vec3(vec3(1.85, 1.2, 0.26) * light), v.done * 0.84)
+  const amber = mix(gold, vec3(vec3(1.8, 0.84, 0.24) * light), m.w * 0.88)
+  return vec3(mix(amber, vec3(vec3(2.4, 0.3, 0.3) * light), redness(m.z) * 0.94))
+}
+
 // --- Noise -----------------------------------------------------------------
 
 const hash = (p: vec2) => fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 
 /** Random dots, drawn once: reading between them is far cheaper than hashing each time. */
 const DOTS = 256
-const dots = buffer({ size: [DOTS, DOTS], float: 16, wrap: 'repeat', once: true }, p => vec4(hash(p.cell), 0, 0, 1))
+const dots = buffer({ size: [DOTS, DOTS], float: 16, wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
 
 const noise = (p: vec2) => {
   const f = vec2(fract(p))
@@ -65,118 +79,77 @@ const noise = (p: vec2) => {
   return dots.sample(vec2((eased + 0.5) / DOTS)).x
 }
 
-// --- The picture -----------------------------------------------------------
+/** Noise that also changes with `z`, such as time. */
+const churn = (p: vec2, z: number) => {
+  const f = fract(z)
+  return mix(noise(vec2(p + floor(z) * 37.3)), noise(vec2(p + floor(z) * 37.3 + 37.3)), f * f * (3 - 2 * f))
+}
 
+/** `pow` is no good for this: a graphics card may refuse a number below 0. */
+const squared = (x: number) => x * x
+/** A soft line, or a ring: 1 where `x` is 0, gone past `width`. */
+const bump = (x: number, width: number) => exp(-squared(x / width))
+
+/** Soft shoulder, and a grain of noise so the dark gradients don't band. */
+const shown = (c: vec3, at: vec2) => vec4(vec3(1 - exp(-c * 1.35) + (hash(at) - 0.5) / 255), 1)
+
+// Rays of day falling into deep water, down to where there is none.
 const view = picture(p => {
   const m = mood.at(vec2(0))
   const f = flow.at(vec2(0))
   const k = marks.at(vec2(0))
-  const think = m.x
-  const write = m.y
-  const error = m.z
-  const wait = m.w
   const energy = f.y
-  // Half an error is already plainly red.
-  const red = 1 - (1 - error) * (1 - error) * (1 - error)
-  // A finished answer swells once, then rests.
-  const swell = v.done * smoothstep(0, 0.7, k.w) * exp(-k.w * 0.9)
-  // Waiting breathes, about once in five seconds.
-  const breath = 1 - 0.3 * wait * (0.5 + 0.5 * sin(time * 1.25))
+  const red = redness(m.z)
+  const swell = swelling(k.w)
+  const breath = breathing(m.w)
 
-  const aspect = size.x / max(size.y, 1)
-  const at = vec2(p.uv.x * aspect, p.uv.y)
+  const at = vec2(p.uv.x * aspect(), p.uv.y)
   const x = at.x
   const y = at.y
   const drift = time * 0.035 + f.x
 
-  // The top edge of the message box, where words and tools set out from.
-  const left = composer.x * aspect
-  const right = composer.z * aspect
-  const from = vec2((left + right) * 0.5, composer.w)
-  const above = y - from.y
+  // The top edge of the message box, where words set out from.
+  const left = composer.x * aspect()
+  const right = composer.z * aspect()
+  const above = y - composer.w
   const column = smoothstep(left - 0.12, left + 0.12, x) * smoothstep(right + 0.12, right - 0.12, x)
 
-  // The water, and the light living things make in it.
-  const water1 = mix(vec3(0.015, 0.26, 0.38), vec3(0.09, 0.17, 0.58), think * 0.7)
-  const life1 = mix(vec3(0.16, 0.86, 0.84), vec3(0.58, 0.46, 1), think * 0.75)
-  const water2 = mix(water1, vec3(0.11, 0.3, 0.27), v.done * 0.75)
-  const life2 = mix(life1, vec3(1, 0.8, 0.34), v.done * 0.85)
-  const water3 = mix(water2, vec3(0.42, 0.23, 0.06), wait * 0.8)
-  const life3 = mix(life2, vec3(1, 0.66, 0.24), wait * 0.9)
-  const water = vec3(mix(water3, vec3(0.36, 0.02, 0.05), red))
-  const life = vec3(mix(life3, vec3(1, 0.24, 0.2), red))
+  // The water: teal by nature, indigo in thought.
+  const water1 = mix(vec3(0.03, 0.36, 0.44), vec3(0.12, 0.2, 0.72), m.x * 0.75)
+  const water2 = mix(water1, vec3(0.42, 0.33, 0.12), v.done * 0.8)
+  const water3 = mix(water2, vec3(0.5, 0.25, 0.06), m.w * 0.85)
+  const water = vec3(mix(water3, vec3(0.46, 0.025, 0.05), red))
 
-  // Dark below, a little day left above.
-  let c = vec3(vec3(0.003, 0.01, 0.022) + water * (0.05 + pow(y, 1.8) * (0.3 + 0.2 * energy + 0.15 * wait)) * breath)
+  // All light comes from above, and none is left at the foot.
+  const depth = squared(smoothstep(0.02, 1.08, y))
+  let c = vec3(water * depth * (0.36 + 0.14 * energy + 0.12 * m.w + 0.14 * swell) * breath)
 
-  // Sunbeams fan out from a point over the surface: faint, until an answer opens them.
-  const sun = vec2(at - vec2(aspect * 0.64, 1.42))
+  // The rays fan out from a point over the surface.
+  const sun = vec2(at - vec2(aspect() * 0.56, 1.5))
   const lean = sun.x / min(sun.y, -0.1)
-  const shafts = 0.6 * noise(vec2(lean * 7 + drift * 1.2, drift * 0.8)) + 0.4 * noise(vec2(lean * 17 - drift * 1.6, 4 + drift))
-  const beams = pow(shafts, 3) * smoothstep(-0.05, 1.05, y) * exp(-lean * lean * 0.7)
-  c = vec3(c + mix(water * 1.5, vec3(1, 0.7, 0.26), v.done * 0.92) * beams * (0.5 + 0.35 * energy + 1.15 * v.done + 1.1 * swell) * breath)
+  const wide = noise(vec2(lean * 4.5 + drift * 0.9, drift * 0.7))
+  const mid = noise(vec2(lean * 11 - drift * 1.3, 4 + drift))
+  const fine = noise(vec2(lean * 29 + drift * 2.1, 9 + drift * 1.4))
+  const shafts = pow(0.44 * wide + 0.34 * mid + 0.22 * fine, 2.6)
+  // Long rays reach deeper than short ones.
+  const sink = smoothstep(0.62 - 0.55 * wide - 0.1 * energy - 0.12 * swell, 1.05, y)
+  const rays = shafts * sink * exp(-lean * lean * 0.55)
 
-  // Two swarms wander at the sides. Thought draws the plankton's light to them.
-  const swarmA = vec2(aspect * 0.2 + 0.08 * sin(drift * 2.1), 0.6 + 0.09 * sin(drift * 1.7 + 1))
-  const swarmB = vec2(aspect * 0.82 + 0.08 * sin(drift * 1.9 + 2), 0.66 + 0.09 * sin(drift * 2.3))
-  const toA = vec2(at - swarmA)
-  const toB = vec2(at - swarmB)
-  const gather = exp(-dot(toA, toA) * 9) + exp(-dot(toB, toB) * 9)
-  c = vec3(c + life * gather * (0.02 + 0.16 * think + 0.05 * wait) * breath)
-  for (const i of range(3)) {
-    const scale = 9 + i * 7
-    const sway = vec2(0.5 * sin(drift * 3 + y * 5 + i * 2), -drift * (0.9 + i * 0.4) + 0.3 * sin(x * 4 + drift * 2))
-    const grid = vec2(at * scale + sway + i * 13.7)
-    const cell = vec2(floor(grid))
-    const seed = hash(cell)
-    const speck = vec2(fract(grid) - vec2(0.25 + 0.5 * hash(vec2(cell + 7.3)), 0.25 + 0.5 * hash(vec2(cell + 3.1))))
-    const dd = dot(speck, speck)
-    const big = 0.5 + hash(vec2(cell + 41.7))
-    const glow = exp(-dd * (1500 - i * 380) / big) + 0.16 * exp(-dd * 60)
-    const lit = step(0.42, seed) * big * (0.05 + 0.1 * energy + gather * (0.25 + 1.25 * think + 0.5 * wait))
-    c = vec3(c + life * glow * lit * (0.75 + 0.25 * sin(time * (0.3 + 0.6 * seed) + seed * 40)))
-  }
+  // A tool call is a pulse of light running down the rays. Writing sends a slow shimmer up them.
+  const pulse = bump(y - 1.05 + k.y * 1.05, 0.13) * smoothstep(1.05, 0.55, k.y)
+  const shimmer = m.y * (noise(vec2(lean * 7, y * 5 - time * 0.8)) - 0.35) * 1.1
+  const bright = vec3(mix(water * 1.9 + 0.05, vec3(1, 0.74, 0.32), v.done * 0.75 * (1 - red)))
+  c = vec3(c + bright * rays * (1.6 + 0.9 * energy + 0.6 * m.w + 1.1 * v.done + 1.4 * swell + 2.6 * pulse + shimmer) * breath)
+  c = vec3(c + water * pulse * 0.16 * exp(-lean * lean * 0.8))
 
-  // Writing sends bubbles up from the message box.
-  const rise = vec2(x * 19 + 0.5 * sin(y * 9 + time * 0.5) + 0.6 * noise(vec2(x * 7, y * 5)), y * 13 - time * 0.62)
-  const pocket = vec2(floor(rise))
-  const luck = hash(vec2(pocket + 19.1))
-  const spot = vec2(fract(rise) - vec2(0.3 + 0.4 * hash(vec2(pocket + 5.7)), 0.3 + 0.4 * hash(vec2(pocket + 2.9))))
-  // The cells are taller than wide, so y is stretched back to keep the bubbles round.
-  const inside = length(vec2(spot.x, spot.y * 1.46))
-  const bubble = smoothstep(0.075, 0.02, abs(inside - 0.02 - 0.2 * fract(luck * 7))) * step(0.66, luck)
-  c = vec3(c + life * write * column * smoothstep(-0.02, 0.05, above) * exp(-max(above, 0) * 3.2) * (bubble * 0.3 + 0.09))
-
-  // A tool call is a sonar ping.
-  const away = length(vec2(at - from))
-  const ring = exp(-pow((away - 0.04 - k.y * 0.85) * 17, 2)) * exp(-k.y * 2.4) * smoothstep(1, 0.7, k.y)
-  c = vec3(c + mix(life, vec3(0.8, 0.95, 1), 0.3) * ring * 0.34)
-
-  // Each subagent is a small jellyfish.
+  // Each subagent opens one more ray, brighter than the rest.
   for (const i of range(4)) {
-    const here = vec2(aspect * (0.13 + 0.245 * i) + 0.04 * sin(time * 0.2 + i * 1.9), 0.8 + 0.05 * sin(time * 0.27 + i * 2.7))
-    const d = vec2(at - here)
-    const squeeze = 1 + 0.1 * sin(time * 1.6 + i * 2)
-    const bellAt = length(vec2(d.x * squeeze, d.y * 1.15))
-    const bell = smoothstep(0.036, 0.03, bellAt) * smoothstep(-0.006, 0.002, d.y) * (0.35 + 0.65 * smoothstep(0.014, 0.034, bellAt))
-    const strands =
-      pow(0.5 + 0.5 * sin(d.x * 430 + 1.6 * sin(d.y * 55 + time * 1.4)), 3) *
-      smoothstep(0.028, 0.02, abs(d.x)) * smoothstep(0.002, -0.004, d.y) * exp(min(d.y, 0) * 26)
-    const halo = exp(-dot(d, d) * 260) * 0.2
-    c = vec3(c + mix(life, vec3(1, 0.85, 0.95), 0.4) * clamp(v.agents - i, 0, 1) * (bell + strands * 0.6 + halo))
+    const here = -0.62 + 0.41 * i + 0.06 * sin(time * 0.17 + i * 1.9)
+    const ray = bump(lean - here, 0.034) + 0.35 * bump(lean - here, 0.1)
+    c = vec3(c + (bright + 0.08) * clamp(v.agents - i, 0, 1) * ray * smoothstep(0.12, 1, y) * 0.34)
   }
 
-  // Trouble: ink spreads through the water, and what light is left is red.
-  const ink = smoothstep(0.32, 0.72, 0.62 * noise(vec2(x * 2.3 - drift * 1.3, y * 2.6 + drift)) + 0.38 * noise(vec2(x * 6.1 + drift, y * 6.4 - drift * 2)))
-  c = vec3(c * (1 - 0.82 * ink * red) + vec3(0.5, 0.03, 0.05) * red * (1 - ink) * 0.34)
-
-  // The sea floor.
-  const bed = 0.09 + 0.08 * noise(vec2(x * 1.5 + 2, 5.1)) + 0.016 * noise(vec2(x * 11, 1.4))
-  c = vec3(mix(c, vec3(0.003, 0.008, 0.015) + water * 0.025, smoothstep(bed + 0.012, bed - 0.004, y)))
-
-  // Soft shoulder, and a grain of noise so the dark gradients don't band.
-  const shown = vec3(1 - exp(-c * 1.35))
-  return vec4(vec3(shown + (hash(p.pixel) - 0.5) / 255), 1)
+  return shown(c, p.pixel)
 })
 
-export default shader({ fps: 30, passes: [dots, mood, flow, marks, view] })
+export default shader({ fps: 30, passes: [mood, flow, marks, dots, view] })

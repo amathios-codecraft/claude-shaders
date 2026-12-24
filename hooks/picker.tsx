@@ -12,8 +12,8 @@ const tile = (svg: string, mark: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><clipPath id="tile"><rect width="320" height="180" rx="34"/></clipPath><g clip-path="url(#tile)">${svg.replace('<svg ', '<svg width="320" height="180" ')}</g>${mark}</svg>`
 
 const TILES = [
-  ...Object.entries(THEMES).map(([name, { label, still }]) => ({ name, label, still })),
-  { name: 'off', label: 'Off', still: OFF },
+  ...Object.entries(THEMES).map(([name, { label, face }]) => ({ name, label, face })),
+  { name: 'off', label: 'Off', face: OFF },
 ]
 
 /** The tiles in threes, so a narrow window breaks them into two even rows. */
@@ -37,11 +37,11 @@ export function picker(
       <Box width="100%" flexWrap="wrap" justifyContent="center" gap="sm">
         {GROUPS.map(tiles => (
           <Box flexGrow={1} width={22} gap="sm">
-            {tiles.map(({ name, label, still }) => (
+            {tiles.map(({ name, label, face }) => (
               <Box flexGrow={1} width={0} minWidth={0} flexDirection="column">
                 <Button key={name} label={label} plain onPress={() => pick(name)}>
                   <Box flexDirection="column">
-                    <Svg source={tile(still, name === current ? MARK : '')} alt={name === current ? `${label}, showing now` : label} />
+                    <Svg source={tile(face, name === current ? MARK : '')} alt={name === current ? `${label}, showing now` : label} />
                     <Box justifyContent="center">
                       <Text dimColor={name !== current} wrap="truncate-end">{label}</Text>
                     </Box>

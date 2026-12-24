@@ -1,6 +1,6 @@
 import type { Theme } from '..'
 import { defineLook } from '../look'
-import { STILL } from './still'
+import { FACE, STILL } from './still'
 
 export const anchors = {
   'surface-0': '#06121a',
@@ -24,9 +24,9 @@ export const { look, problems } = defineLook({
 
 export const abyss: Theme = {
   label: 'Abyss',
-  hint: 'the deep sea and what glows in it',
+  hint: 'light from above, fading into black water',
   look,
-  still: STILL,
+  face: FACE,
   draw: ({ Shader, Svg }, signals) => (
     <Shader module="./scene.ts" values={signals}>
       <Svg source={STILL} alt="Faint light falling into a deep sea" />

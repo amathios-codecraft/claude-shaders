@@ -2,18 +2,30 @@ import { describe, expect, test } from 'claude-code/testing'
 
 import { chosen, findTheme, nextTheme, THEMES } from '../hooks/themes'
 import * as abyss from '../hooks/themes/abyss'
-import { STILL as abyssStill } from '../hooks/themes/abyss/still'
 import * as aurora from '../hooks/themes/aurora'
-import { STILL as auroraStill } from '../hooks/themes/aurora/still'
-import * as hearth from '../hooks/themes/hearth'
-import { STILL as hearthStill } from '../hooks/themes/hearth/still'
+import * as flame from '../hooks/themes/flame'
+import * as hexes from '../hooks/themes/hexes'
 import * as horizon from '../hooks/themes/horizon'
-import { STILL as horizonStill } from '../hooks/themes/horizon/still'
-import * as ink from '../hooks/themes/ink'
-import { STILL as inkStill } from '../hooks/themes/ink/still'
+import * as abyssStill from '../hooks/themes/abyss/still'
+import * as auroraStill from '../hooks/themes/aurora/still'
+import * as flameStill from '../hooks/themes/flame/still'
+import * as hexesStill from '../hooks/themes/hexes/still'
+import * as horizonStill from '../hooks/themes/horizon/still'
 
-const ALL = { abyss, aurora, hearth, horizon, ink }
-const STILLS = { abyssStill, auroraStill, hearthStill, horizonStill, inkStill }
+const ALL = {
+  abyss,
+  aurora,
+  flame,
+  hexes,
+  horizon,
+}
+const STILLS = {
+  abyss: abyssStill,
+  aurora: auroraStill,
+  flame: flameStill,
+  hexes: hexesStill,
+  horizon: horizonStill,
+}
 
 describe('themes', () => {
   test("Desktop paints every theme's colors", () => {
@@ -29,7 +41,11 @@ describe('themes', () => {
 
   test('each still image is within what the app draws', () => {
     // Many short tags can double in length when the app writes them out again.
-    for (const still of Object.values(STILLS)) expect(still.length < 55_000).toBe(true)
+    expect(Object.keys(STILLS).sort()).toEqual(Object.keys(THEMES).sort())
+    for (const { STILL } of Object.values(STILLS)) expect(STILL.length < 55_000).toBe(true)
+    // One tree may hold 100,000 characters, and the picker shows every face in one.
+    const faces = Object.values(THEMES).reduce((sum, { face }) => sum + face.length + 600, 0)
+    expect(faces < 90_000).toBe(true)
   })
 
   test('the next theme goes round, and starts from off', () => {
@@ -54,8 +70,17 @@ describe('themes', () => {
     expect(chosen('nonsense', 'aurora')).toBe('aurora')
   })
 
+  test('a choice saved under an old name still holds', () => {
+    expect(chosen({ theme: 'hearth', over: 'aurora' }, 'aurora')).toBe('flame')
+    expect(chosen(undefined, 'hearth')).toBe('flame')
+    expect(findTheme('hearth')).toBe('flame')
+    // Ink is gone.
+    expect(chosen({ theme: 'ink', over: 'aurora' }, 'aurora')).toBe('aurora')
+  })
+
   test('a theme is found by the start of its name', () => {
     expect(findTheme('aur')).toBe('aurora')
+    expect(findTheme('event')).toBe('horizon')
     expect(findTheme('zzz')).toBe(undefined)
   })
 })

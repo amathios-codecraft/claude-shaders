@@ -1,6 +1,6 @@
 import type { Theme } from '..'
 import { defineLook } from '../look'
-import { STILL } from './still'
+import { FACE, STILL } from './still'
 
 export const anchors = {
   'surface-0': '#0a101c',
@@ -18,18 +18,18 @@ export const { look, problems } = defineLook({
   label: 'Aurora',
   anchors,
   roles: { accent: '#4fc3a1', danger: '#e5616a', success: '#6fcf8a', warning: '#e0a84e', pro: '#a58bf0' },
-  glass: 0.76,
+  glass: 0.79,
   voice: { wave: 'bell', done: ['E5', 'G#5', 'B5'], ask: ['B4', 'E5'], error: ['E4', 'C4'] },
 })
 
 export const aurora: Theme = {
   label: 'Aurora',
-  hint: 'northern lights over a dark ridge',
+  hint: 'northern lights in a dark sky',
   look,
-  still: STILL,
+  face: FACE,
   draw: ({ Shader, Svg }, signals) => (
     <Shader module="./scene.ts" values={signals}>
-      <Svg source={STILL} alt="Northern lights over a dark ridge" />
+      <Svg source={STILL} alt="Green northern lights in a dark sky" />
     </Shader>
   ),
 }

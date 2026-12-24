@@ -1,12 +1,8 @@
-import {
-  abs, buffer, clamp, composer, cos, dot, dt, exp, first, floor, fract, length, max, min, mix, picture, pow,
-  range, shader, sin, size, smoothstep, step, time, values, vec2, vec3, vec4,
-} from 'claude-code/shader'
+// Written by scripts/scenes.ts from scenes/horizon.ts. Change that, then run `bun run scenes`.
+import { abs, buffer, clamp, composer, cos, dot, dt, exp, floor, fract, length, max, min, mix, picture, pow, range, shader, sin, size, smoothstep, step, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
-// A black hole, its disk of light, and the stars it bends. What each number means: ../../mood.ts.
-// A shader file can't import another, so every theme carries its own copy of what
-// lasts between frames and the noise.
+// What each number means: ../../mood.ts.
 const v = values({
   think: [0, 1],
   write: [0, 1],
@@ -19,15 +15,18 @@ const v = values({
 })
 
 const LONG_AGO = 9
+/** Seconds since the last frame, but never a leap. */
+const tick = () => min(dt, 0.05)
+const aspect = () => size.x / max(size.y, 1)
 
 // --- What lasts between frames ---------------------------------------------
-// Each is one texel. The app may clear them now and then, so all of them start
-// from what the values say, and never with a ring or a bloom under way.
+// The app may clear these now and then, so all of them start from what the
+// values say, and never with a ring or a bloom under way.
 
 /** think, write, error, wait: eased slowly, so a mood drifts in. */
 const mood: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
   const now = vec4(v.think, v.write, v.error, v.wait)
-  if (first) return now
+  if (flow.at(vec2(0)).z < 0.5) return now
   return vec4(mix(now, mood.at(vec2(0)), exp(-dt * 1.6)))
 })
 
@@ -51,13 +50,28 @@ const marks: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () 
   return vec4(beat, beatAge, done, doneAge)
 })
 
+/** Half an error is already plainly red. */
+const redness = (error: number) => 1 - (1 - error) * (1 - error) * (1 - error)
+/** A finished answer swells once, then rests. */
+const swelling = (age: number) => v.done * smoothstep(0, 0.7, age) * exp(-age * 0.9)
+/** Waiting breathes, about once in five seconds. */
+const breathing = (wait: number) => 1 - 0.3 * wait * (0.5 + 0.5 * sin(time * 1.25))
+
+/** A theme's own color as the mood has it: gold once done, amber while it waits, red in trouble. */
+const toned = (c: vec3, m: vec4) => {
+  const light = dot(c, vec3(0.3, 0.55, 0.15))
+  const gold = mix(c, vec3(vec3(1.85, 1.2, 0.26) * light), v.done * 0.84)
+  const amber = mix(gold, vec3(vec3(1.8, 0.84, 0.24) * light), m.w * 0.88)
+  return vec3(mix(amber, vec3(vec3(2.4, 0.3, 0.3) * light), redness(m.z) * 0.94))
+}
+
 // --- Noise -----------------------------------------------------------------
 
 const hash = (p: vec2) => fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 
 /** Random dots, drawn once: reading between them is far cheaper than hashing each time. */
 const DOTS = 256
-const dots = buffer({ size: [DOTS, DOTS], float: 16, wrap: 'repeat', once: true }, p => vec4(hash(p.cell), 0, 0, 1))
+const dots = buffer({ size: [DOTS, DOTS], float: 16, wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
 
 const noise = (p: vec2) => {
   const f = vec2(fract(p))
@@ -65,8 +79,21 @@ const noise = (p: vec2) => {
   return dots.sample(vec2((eased + 0.5) / DOTS)).x
 }
 
-// --- The picture -----------------------------------------------------------
+/** Noise that also changes with `z`, such as time. */
+const churn = (p: vec2, z: number) => {
+  const f = fract(z)
+  return mix(noise(vec2(p + floor(z) * 37.3)), noise(vec2(p + floor(z) * 37.3 + 37.3)), f * f * (3 - 2 * f))
+}
 
+/** `pow` is no good for this: a graphics card may refuse a number below 0. */
+const squared = (x: number) => x * x
+/** A soft line, or a ring: 1 where `x` is 0, gone past `width`. */
+const bump = (x: number, width: number) => exp(-squared(x / width))
+
+/** Soft shoulder, and a grain of noise so the dark gradients don't band. */
+const shown = (c: vec3, at: vec2) => vec4(vec3(1 - exp(-c * 1.35) + (hash(at) - 0.5) / 255), 1)
+
+// A black hole, its disk of light, and the stars it bends.
 const view = picture(p => {
   const m = mood.at(vec2(0))
   const f = flow.at(vec2(0))
@@ -145,7 +172,7 @@ const view = picture(p => {
   const outside = smoothstep(hole * 0.97, hole * 1.03, r)
   const isNear = smoothstep(0.004, -0.004, tipped.y)
   c = vec3(c * outside + heat * disk * beamed * power * (1 - isNear) * outside)
-  const arch = exp(-pow((r - hole * 1.32) / (hole * 0.2), 2)) * (0.45 + 0.55 * smoothstep(-hole, hole, tipped.y))
+  const arch = bump(r - hole * 1.32, hole * 0.2) * (0.45 + 0.55 * smoothstep(-hole, hole, tipped.y))
   const arcGrain = 0.65 + 0.5 * noise(vec2(d * (3.4 / (r + 0.05)) + vec2(spin, 20)))
   const photon = exp(-abs(r - hole * 1.05) * 230)
   c = vec3(c + (heat * arch * arcGrain * 0.75 + hot * photon * 0.7) * beamed * power * outside)
@@ -154,7 +181,7 @@ const view = picture(p => {
   c = vec3(c + rim * exp(-r * 4.6) * 0.16 * power * outside)
 
   // An answer lets out one soft jet, which stays as a thread of light.
-  const jet = exp(-pow(tipped.x / (0.006 + 0.05 * abs(tipped.y)), 2)) * exp(-abs(tipped.y) * 2.3) * outside
+  const jet = bump(tipped.x, 0.006 + 0.05 * abs(tipped.y)) * exp(-abs(tipped.y) * 2.3) * outside
   c = vec3(c + hot * jet * v.done * (0.2 + 1.1 * swell))
 
   // Writing: light drawn off the message box, bending toward the hole.
@@ -184,9 +211,7 @@ const view = picture(p => {
     c = vec3(c + mix(vec3(1, 0.95, 0.85), hot, 0.4) * clamp(v.agents - i, 0, 1) * (1 - isHidden) * (exp(-dd * 16000) * 1.3 + 0.22 * exp(-dd * 900)))
   }
 
-  // Soft shoulder, and a grain of noise so the dark gradients don't band.
-  const shown = vec3(1 - exp(-c * 1.35))
-  return vec4(vec3(shown + (hash(p.pixel) - 0.5) / 255), 1)
+  return shown(c, p.pixel)
 })
 
-export default shader({ fps: 30, passes: [dots, mood, flow, marks, view] })
+export default shader({ fps: 30, passes: [mood, flow, marks, dots, view] })

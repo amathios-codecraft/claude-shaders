@@ -9,7 +9,9 @@
       "title": "Background theme",
       "description": "The shader drawn behind the conversation. /shader switches it in a session.",
       "default": "aurora",
-      "options": ["aurora", "ink", "abyss", "horizon", "hearth", "off"]
+      "options": [
+        "aurora", "hexes", "abyss", "horizon", "flame", "off"
+      ]
     }
   }
 }

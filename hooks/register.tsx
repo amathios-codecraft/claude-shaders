@@ -52,7 +52,7 @@ export const register: Register = (on, options) => {
     await $.command.register({
       name: COMMAND,
       description: 'Pick the living background, or turn it off',
-      argumentHint: `[${[...Object.keys(THEMES), 'next', 'off'].join('|')}]`,
+      argumentHint: '[theme|next|on|off]',
       immediate: true,
     })
     await show($, shown, shown.theme)

@@ -1,12 +1,12 @@
 import type { ThemeSetArgs } from 'claude-code'
 
 import type { Signals } from '../mood'
+import type { DesktopElements, Drawing } from './elements'
 import { abyss } from './abyss'
 import { aurora } from './aurora'
-import type { DesktopElements, Drawing } from './elements'
-import { hearth } from './hearth'
+import { flame } from './flame'
+import { hexes } from './hexes'
 import { horizon } from './horizon'
-import { ink } from './ink'
 
 export type Theme = {
   label: string
@@ -14,13 +14,24 @@ export type Theme = {
   hint: string
   /** The app's colors, glass and cues. Its scene is the theme's own name. */
   look: ThemeSetArgs
-  /** The still picture: what shows where the shader can't play, and its face in the picker. */
-  still: string
+  /** A small still picture, for its tile in the picker. */
+  face: string
+  /** Its shader, over a still picture for where that can't play. */
   draw: (elements: DesktopElements, signals: Signals) => Drawing
 }
 
 /** Every theme, by the name /shader takes. Add one here and in plugin.json's options. */
-export const THEMES: Readonly<Record<string, Theme>> = { aurora, ink, abyss, horizon, hearth }
+export const THEMES: Readonly<Record<string, Theme>> = {
+  aurora,
+  hexes,
+  abyss,
+  horizon,
+  flame,
+}
+
+/** Themes that go by another name now. A choice saved under the old one still holds. */
+const RENAMED: Readonly<Record<string, string>> = { hearth: 'flame' }
+const today = (name: string) => (Object.hasOwn(RENAMED, name) ? RENAMED[name]! : name)
 
 export const DEFAULT_THEME = 'aurora'
 
@@ -32,14 +43,18 @@ const isKnown = (name: string) => name === 'off' || Object.hasOwn(THEMES, name)
 /** The theme to show: /shader's pick, until the setting is changed after it. */
 export function chosen(pick: unknown, configured: string | undefined): string {
   const { theme, over } = (typeof pick === 'object' && pick !== null ? pick : {}) as Partial<Pick>
-  if (typeof theme === 'string' && isKnown(theme) && over === (configured ?? null)) return theme
-  return configured !== undefined && isKnown(configured) ? configured : DEFAULT_THEME
+  if (typeof theme === 'string' && isKnown(today(theme)) && over === (configured ?? null)) return today(theme)
+  return configured !== undefined && isKnown(today(configured)) ? today(configured) : DEFAULT_THEME
 }
 
-/** A theme by its name or the start of it. */
+/** A theme by its name, or the start of it or of its label. */
 export function findTheme(want: string): string | undefined {
   const names = Object.keys(THEMES)
-  return names.find(name => name === want) ?? names.find(name => name.startsWith(want))
+  return (
+    names.find(name => name === today(want)) ??
+    names.find(name => name.startsWith(want)) ??
+    names.find(name => THEMES[name]!.label.toLowerCase().startsWith(want))
+  )
 }
 
 /** The theme after this one, round and round; the first when there is none. */
