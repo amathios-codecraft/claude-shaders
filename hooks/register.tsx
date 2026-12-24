@@ -7,28 +7,30 @@ import { chosen, findTheme, menu, nextTheme, type Pick, THEMES } from './themes'
 const COMMAND = 'shader'
 const STORE_PICK = 'pick'
 
-async function show($: EngineInterface, name: string) {
+/** What shows in this session, and the settings' theme that /shader picks over. */
+type Shown = { theme: string; readonly configured: string | undefined }
+
+async function show($: EngineInterface, shown: Shown, name: string) {
   const theme = THEMES[name]
   if (theme === undefined) return
   const { sound, ...silent } = theme.look
-  // A build that takes no sound refuses the whole look: it still gets the rest.
-  const set = await $.theme.set({ ...silent, sound }).catch(() => $.theme.set(silent))
-  if (!set.isDrawn) $.ui.log(set.reason, { to: 'debug' })
+  // A build that takes no sound refuses the whole look: it still gets the rest,
+  // unless another theme was picked while it was asked.
+  const set = await $.theme.set({ ...silent, sound }).catch(() => (shown.theme === name ? $.theme.set(silent) : null))
+  if (set?.isDrawn === false) $.ui.log(set.reason, { to: 'debug' })
 }
-
-/** What shows in this session, and the settings' theme that /shader picks over. */
-type Shown = { theme: string; readonly configured: string | undefined }
 
 async function choose($: EngineInterface, shown: Shown, name: string) {
   const wasOn = shown.theme !== 'off'
   shown.theme = name
   const pick: Pick = { theme: name, over: shown.configured ?? null }
-  await $.store.set(STORE_PICK, pick)
-  // One theme stands per session, whoever set it: clear only when it was ours.
-  if (name !== 'off') await show($, name)
-  else if (wasOn) await $.theme.clear()
-  // The right-click row names the next theme.
+  // The picker's mark and the right-click row move at once, and saving holds nothing up.
   $.ui.invalidate('ui.render')
+  await Promise.all([
+    // One theme stands per session, whoever set it: clear only when it was ours.
+    name !== 'off' ? show($, shown, name) : wasOn ? $.theme.clear() : undefined,
+    $.store.set(STORE_PICK, pick),
+  ])
 }
 
 export const register: Register = (on, options) => {
@@ -53,7 +55,7 @@ export const register: Register = (on, options) => {
       argumentHint: `[${[...Object.keys(THEMES), 'next', 'off'].join('|')}]`,
       immediate: true,
     })
-    await show($, shown.theme)
+    await show($, shown, shown.theme)
     return next(e)
   })
 

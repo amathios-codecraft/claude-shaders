@@ -218,17 +218,18 @@ test('/shader opens a picker above the input, and a click switches', async ($, o
 
   expect((await run($, '')).text).toBe(undefined)
   await clock.settle()
-  expect(await pictures()).toBe(Object.keys(THEMES).length)
-  expect((await ui.find({ key: 'aurora' }))?.text).toMatch(/✓ Aurora/)
+  expect(await pictures()).toBe(Object.keys(THEMES).length + 1)
+  const current = async () => (await ui.findAll({ type: 'Svg' })).map(found => String(found.props.alt)).filter(alt => alt.includes('showing now'))
+  expect(await current()).toEqual(['Aurora, showing now'])
 
   await ui.press({ key: 'abyss' })
   await clock.settle()
   expect(themes.at(-1)).toMatchObject({ backdrop: { scene: 'abyss' } })
-  expect((await ui.find({ key: 'abyss' }))?.text).toMatch(/✓ Abyss/)
+  expect(await current()).toEqual(['Abyss, showing now'])
   await ui.press({ key: 'off' })
   await clock.settle()
   expect(themes.at(-1)).toBe('cleared')
-  expect((await ui.find({ key: 'off' }))?.text).toMatch(/✓ Off/)
+  expect(await current()).toEqual(['Off, showing now'])
 
   await ui.press({ key: 'close' })
   await clock.settle()
@@ -293,5 +294,30 @@ test("the picker shares the space with another mod's row", { plugins: [{ name: '
   await clock.settle()
   expect(await texts()).toContain('a cartoon')
   expect(await ui.find({ key: 'ink' })).toBe(undefined)
+  await ui.unmount()
+})
+
+test('a switch waits for neither the save nor the app', async ($, on) => {
+  const asked: string[] = []
+  const never = new Promise<never>(() => {})
+  on('command.register', () => ({ value: { command: 'shader' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('store.get', () => ({ value: undefined }))
+  on('store.set', () => never)
+  on('theme.set', (_, e) => {
+    asked.push((e as { backdrop: { scene: string } }).backdrop.scene)
+    return asked.length === 1 ? { value: { isDrawn: true, requestId: 'backdrop' } } : never
+  })
+  const clock = mock.clock(on)
+  emptyBand(on)
+  await start($)
+  const ui = await band($)
+  await run($, '')
+  await clock.settle()
+  void ui.press({ key: 'hearth' }).catch(() => {})
+  await clock.settle()
+  expect(asked).toEqual(['aurora', 'hearth'])
+  const alts = (await ui.findAll({ type: 'Svg' })).map(found => found.props.alt)
+  expect(alts).toContain('Hearth, showing now')
   await ui.unmount()
 })
