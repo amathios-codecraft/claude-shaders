@@ -1,5 +1,13 @@
 # Version History
 
+## 0.7.1 — 2026-12-24
+- Fix Murmuration's birds, Wind's strokes, Bioluminescence's glow and the arms and stars of Galaxies never showing in the app, which draws no particles once they cover more than a scene declares
+- Add "Choose a background" to the right-click menu, which opens the picker even while Claude works
+- Keep the picker open until it is closed, so a theme can be switched while Claude works
+- Fix two quick /shader commands closing the picker again
+- Blur Wind, Bioluminescence and Bubbles much less behind the panels
+- Check particle cover in the preview, by the app's own rule
+
 ## 0.7.0 — 2026-12-24
 - Hide the wait on a theme switch: the old scene closes into the message box, and the new one opens out of it, also to and from Off
 - Remove the Sand and Embers themes
