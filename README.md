@@ -30,7 +30,7 @@ The rest are drawn from one real fluid, after Eternal Flow. Unseen things wander
 | **Wind** | silky strokes that fade |
 | **Bubbles** | soap bubbles that swell and pop |
 | **Bioluminescence** | a night sea that glows where it is stirred |
-| **Murmuration** | a flock of birds at dusk |
+| **Murmuration** | flocks of birds against the last light |
 | **Galaxies** | turning galaxies that trail their arms |
 
 In these, thinking makes everything move faster, a tool call is a burst, each subagent circles on its own, and the colors turn amber, red or gold.

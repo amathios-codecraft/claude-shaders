@@ -42,15 +42,17 @@ export type LookSpec = {
    * muted text stays over the scene's worst moment: keep that at 4.5 or better.
    */
   glass: number
+  /** How far the panels blur the scene, in points: less where it is made of small things. */
+  blur?: number
   voice: Voice
 }
 
 /** A theme's whole look, always dark, and what the design system says of its colors. */
-export function defineLook({ name, label, anchors, roles, glass, voice }: LookSpec) {
+export function defineLook({ name, label, anchors, roles, glass, blur = 20, voice }: LookSpec) {
   const { theme, problems } = makeColors({ label, only: 'dark', roles, dark: { gray: { anchors } } })
   const look: ThemeSetArgs = {
     colors: theme,
-    backdrop: { scene: name, glass: { blur: 20, tint: anchors['surface-0'], opacity: glass } },
+    backdrop: { scene: name, glass: { blur, tint: anchors['surface-0'], opacity: glass } },
     overrideColorScheme: 'dark',
     sound: cues(voice),
   }

@@ -18,7 +18,8 @@ export const { look, problems } = defineLook({
   label: 'Murmuration',
   anchors,
   roles: { accent: '#ec9a63', danger: '#ea626a', success: '#6fcb8c', warning: '#e4af52', pro: '#c19bee' },
-  glass: 0.84,
+  glass: 0.62,
+  blur: 1,
   voice: { wave: 'bell', done: ['D4', 'A4', 'D5'], ask: ['A3', 'D4'], error: ['D3', 'G#2'] },
 })
 
