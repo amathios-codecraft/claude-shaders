@@ -17,7 +17,8 @@ export const { look, problems } = defineLook({
   label: 'Bioluminescence',
   anchors,
   roles: { accent: '#3fc0de', danger: '#ea626a', success: '#6fcb8c', warning: '#e4af52', pro: '#8f9df5' },
-  glass: 0.78,
+  glass: 0.81,
+  blur: 2,
   voice: { wave: 'sine', done: ['B4', 'E5', 'G#5'], ask: ['E4', 'B4'], error: ['B3', 'G3'] },
 })
 

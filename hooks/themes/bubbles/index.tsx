@@ -18,6 +18,7 @@ export const { look, problems } = defineLook({
   anchors,
   roles: { accent: '#7db8f5', danger: '#ea626a', success: '#6fcb8c', warning: '#e4af52', pro: '#c99cf2' },
   glass: 0.78,
+  blur: 2,
   voice: { wave: 'bell', done: ['G5', 'C6', 'E6'], ask: ['E5', 'G5'], error: ['G4', 'D#4'] },
 })
 
