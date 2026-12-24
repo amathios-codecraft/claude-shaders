@@ -219,6 +219,8 @@ test('/shader opens a picker above the input, and a click switches', async ($, o
   expect((await run($, '')).text).toBe(undefined)
   await clock.settle()
   expect(await pictures()).toBe(Object.keys(THEMES).length + 1)
+  // Off comes first, in its own place.
+  expect((await ui.findAll({ type: 'Svg' }))[0]?.props.alt).toBe('Off')
   const current = async () => (await ui.findAll({ type: 'Svg' })).map(found => String(found.props.alt)).filter(alt => alt.includes('showing now'))
   expect(await current()).toEqual(['Aurora, showing now'])
 

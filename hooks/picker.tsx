@@ -11,20 +11,18 @@ const MARK = `<rect x="3" y="3" width="314" height="174" rx="31" fill="none" str
 const tile = (svg: string, mark: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180"><clipPath id="tile"><rect width="320" height="180" rx="34"/></clipPath><g clip-path="url(#tile)">${svg.replace('<svg ', '<svg width="320" height="180" ')}</g>${mark}</svg>`
 
-const TILES = [
-  ...Object.entries(THEMES).map(([name, { label, face }]) => ({ name, label, face })),
-  { name: 'off', label: 'Off', face: OFF },
-]
-
-/** The tiles in threes, so a narrow window breaks them into two even rows. */
-const GROUPS = [TILES.slice(0, 3), TILES.slice(3)]
+type Tile = { name: string; label: string; face: string }
+const OFF_TILE: Tile = { name: 'off', label: 'Off', face: OFF }
+const TILES: readonly Tile[] = Object.entries(THEMES).map(([name, { label, face }]) => ({ name, label, face }))
 
 /**
- * The row /shader opens above the input: a tile for every theme and for Off, and Close.
+ * The row /shader opens above the input: Off, a tile for every theme, and Close.
  *
- * The app sets a row that ends in plain buttons as a notice, and lines up what is
- * before them by its text, which a hovered tile shifts. So the tiles are cards in
- * a Box of their own, and only Close is left to the app to place.
+ * Off stays in its place on the left. The themes scroll sideways beside it, in a
+ * Box that takes the width left over, whatever is in it. The app sets a row that
+ * ends in plain buttons as a notice, and lines up what is before them by its text,
+ * which a hovered tile shifts: so the tiles are in a Box of their own, and only
+ * Close is left to the app to place.
  */
 export function picker(
   { Box, Button, Svg, Text }: DesktopElements,
@@ -32,25 +30,25 @@ export function picker(
   pick: (name: string) => unknown,
   close: () => void,
 ): Drawing {
+  const card = ({ name, label, face }: Tile) => (
+    <Box width={14} flexShrink={0} flexDirection="column">
+      <Button key={name} label={label} plain onPress={() => pick(name)}>
+        <Box flexDirection="column">
+          <Svg source={tile(face, name === current ? MARK : '')} alt={name === current ? `${label}, showing now` : label} />
+          <Box justifyContent="center">
+            <Text dimColor={name !== current} wrap="truncate-end">{label}</Text>
+          </Box>
+        </Box>
+      </Button>
+    </Box>
+  )
   return (
     <Box gap="sm">
-      <Box width="100%" flexWrap="wrap" justifyContent="center" gap="sm">
-        {GROUPS.map(tiles => (
-          <Box flexGrow={1} width={22} gap="sm">
-            {tiles.map(({ name, label, face }) => (
-              <Box flexGrow={1} width={0} minWidth={0} flexDirection="column">
-                <Button key={name} label={label} plain onPress={() => pick(name)}>
-                  <Box flexDirection="column">
-                    <Svg source={tile(face, name === current ? MARK : '')} alt={name === current ? `${label}, showing now` : label} />
-                    <Box justifyContent="center">
-                      <Text dimColor={name !== current} wrap="truncate-end">{label}</Text>
-                    </Box>
-                  </Box>
-                </Button>
-              </Box>
-            ))}
-          </Box>
-        ))}
+      <Box width="100%" gap="sm">
+        {card(OFF_TILE)}
+        <Box flexGrow={1} width={0} minWidth={0} overflowX="scroll">
+          <Box gap="sm">{TILES.map(card)}</Box>
+        </Box>
       </Box>
       <Button key="close" label="Close" role="dismiss" onPress={close} />
     </Box>
