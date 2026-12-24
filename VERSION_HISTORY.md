@@ -1,5 +1,11 @@
 # Version History
 
+## 0.3.1 — 2026-12-24
+- Fix the theme pictures jumping when the pointer is over them
+- Spread the pictures evenly over the whole row, and make Off a picture like the others
+- Mark the current theme on its picture
+- Mark the new theme at once on a switch, and set it without waiting for the choice to be saved
+
 ## 0.3.0 — 2026-12-24
 - Add a theme picker with pictures above the message box, opened with /shader
 
