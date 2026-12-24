@@ -70,7 +70,7 @@ Every theme is dark, and puts the session in dark mode. Under Reduce Motion, or 
 
 ## On an NVIDIA card
 
-On a laptop with two graphics chips the app may pick the slower one, and draw a softer picture. `scripts/claude-on-nvidia.sh` starts the app on the NVIDIA card instead. Quit the app first. This is untested, moves the whole app and not just the shader, and uses more battery. `--check` says what it would run without running it.
+On a laptop with two graphics chips the app may pick the slower one. There it starts a scene at fewer pixels, and changes how many as the chip gets busy or free, so the picture goes soft and sharp again. A scene whose weak sharpness in `claude plugin validate` is 0.75 or more is cut the least. `scripts/claude-on-nvidia.sh` starts the app on the NVIDIA card instead. Quit the app first. This is untested, moves the whole app and not just the shader, and uses more battery. `--check` says what it would run without running it.
 
 ## Develop
 

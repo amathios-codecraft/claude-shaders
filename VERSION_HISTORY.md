@@ -1,5 +1,9 @@
 # Version History
 
+## 0.7.2 — 2026-12-24
+- Bring back the look Galaxies had in 0.6.0, and keep only the clearer panels
+- Make a dozen themes cheaper to draw without changing how they look, so the app blurs them less when the graphics chip is busy
+
 ## 0.7.1 — 2026-12-24
 - Fix Murmuration's birds, Wind's strokes, Bioluminescence's glow and the arms and stars of Galaxies never showing in the app, which draws no particles once they cover more than a scene declares
 - Add "Choose a background" to the right-click menu, which opens the picker even while Claude works
