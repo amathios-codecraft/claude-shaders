@@ -8,15 +8,15 @@ It is an official-style mod: it patches nothing in the app, and it never stores 
 
 | Theme | Idle | Thinking | A tool call | A subagent | An error | Finished |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Aurora** | green curtains over a dark ridge | blue and violet folds | a ring of light | a wandering light | crimson sky | gold and emerald |
-| **Ink** | pale ink on black water | deep blue ink | a drop lands | a small drop spreading in rings | vermilion | seams of gold leaf |
-| **Abyss** | faint light in deep water | glowing plankton gathers | a sonar ping | a jellyfish | red water, black ink | golden sunbeams |
+| **Aurora** | green curtains of light | blue and violet folds | one wave along the curtains | a bright ray walking along | crimson light | gold and emerald |
+| **Hexes** | a dark honeycomb, faintly lit | bluer, quicker light | a ring runs out from the message box | a lit cell that wanders | red cells | a wave of gold |
+| **Abyss** | rays from above, fading to black | indigo water | a pulse of light down the rays | one more bright ray | red water | golden rays |
 | **Event Horizon** | a black hole and its blue disk | the disk turns violet | a star falls in | a moon | the disk tears, red | a jet of light |
-| **Hearth** | low fire over coals | violet-edged flames | a fan of sparks | a hanging lantern | smoke and dull red | tall golden fire |
+| **Flame** | low fire along the bottom edge | violet-edged flames | a tongue leaps up | a tongue of its own | smoke and dull red | golden fire |
 
 Every theme speaks the same language:
 
-- **Writing** sends something up from the message box: light, brush hairs, bubbles or sparks.
+- **Writing** sends something up from the message box: light, sparks.
 - **Waiting for you** is slow amber breathing.
 - **A failed tool** is red for 3.5 seconds. **A failed turn** stays red until your next message.
 - **Finished** swells once, then stays gold until your next message.
@@ -35,8 +35,8 @@ To remove it, take the folder out again.
 
 ## Use
 
-- `/shader` opens a row of theme pictures above the message box. Click one to switch. The row stays until you close it, type `/shader` again or send a message. If that space is collapsed or busy, you get a text list instead.
-- `/shader ink` picks one. The start of a name is enough: `/shader hor`.
+- `/shader` opens a row of theme pictures above the message box. Click one to switch. **Off** stays on the left, and the themes scroll sideways beside it. The row stays until you close it, type `/shader` again or send a message. If that space is collapsed or busy, you get a text list instead.
+- `/shader flame` picks one. The start of a name is enough: `/shader hor`.
 - `/shader next` moves to the next one. So does **Next background** in the right-click menu, on any spot that isn't a link, code or selected text.
 - `/shader off` and `/shader on` switch it. The choice is remembered for new sessions.
 - **Background theme** in the settings menu sets the default.
@@ -58,17 +58,22 @@ On a laptop with two graphics chips the app may pick the slower one, and draw a 
 | `hooks/themes/index.ts` | The list of themes |
 | `hooks/picker.tsx` | The row of theme pictures above the message box |
 | `hooks/themes/look.ts` | Builds a theme's colors, glass and sounds |
-| `hooks/themes/<name>/` | One theme: `scene.ts` is its shader, `still.ts` its still picture, `index.tsx` its look |
-| `scripts/` | Runs a theme's shader on the CPU, to look at it without the app |
+| `hooks/themes/<name>/` | One theme: `index.tsx` is its look, `scene.ts` its shader and `still.ts` its still pictures, both written by scripts |
+| `scenes/<name>.ts` | A theme's own shader code: change this, not `scene.ts` |
+| `scenes/parts/` | Shader code that themes share. The app takes one file for each shader, so `scenes.ts` puts them together |
+| `scripts/scenes.ts` | Writes every `scene.ts`; `--check` says which are out of date |
+| `scripts/stills.ts` | Draws a theme's still pictures from its shader |
+| `scripts/preview.ts` | Plays themes on the graphics card, in a browser nobody sees |
 
 ```bash
 claude plugin validate .
 claude plugin test .
-bun install && bun run preview
+bun install
+bun run scenes && bun run preview
 ```
 
-The preview writes a picture of every mood, and one sheet of them all, to `preview/<name>/`. It also checks for flashes and for how readable text is on the glass. Name themes to draw only those: `bun run preview ink abyss`. Its flash check approximates the app's own, which has the last word.
+The preview writes a picture of every mood, and one sheet of them all, to `preview/<name>/`. It also checks for flashes and for how readable text is on the glass. Name themes to draw only those: `bun run preview flame abyss`. Its flash check approximates the app's own, which has the last word.
 
-To add a theme, copy a theme's folder, then name it in `hooks/themes/index.ts` and in the `options` of `.claude-plugin/plugin.json`.
+To add a theme, write `scenes/<name>.ts`, run `bun run scenes` and `bun run stills <name>`, copy a theme's `index.tsx`, then name it in `hooks/themes/index.ts` and in the `options` of `.claude-plugin/plugin.json`.
 
 `hooks/make-colors.js` is a copy of Claude Code's own helper. Leave it as it is, and copy it again when Claude Code updates.

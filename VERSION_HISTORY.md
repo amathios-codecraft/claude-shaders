@@ -1,5 +1,16 @@
 # Version History
 
+## 0.4.0 — 2026-12-24
+- Remove the Ink theme
+- Rework Aurora into nothing but curtains of light, with no ground and no stars
+- Rework Abyss into rays from above that fade to black, with no ground, plankton or jellyfish
+- Rename Hearth to Flame, with fire that rises from the bottom edge, and carry a saved Hearth choice over
+- Add the Hexes theme, a dark honeycomb after nikon-amathios.dev
+- Fix a jet that could fill half the window in Event Horizon on some graphics cards
+- Put Off first in the picker, always visible, and scroll the themes sideways beside it
+- Find a theme by the start of its label too
+- Preview on the graphics card, build scenes from shared parts, and draw still pictures from the shaders
+
 ## 0.3.1 — 2026-12-24
 - Fix the theme pictures jumping when the pointer is over them
 - Spread the pictures evenly over the whole row, and make Off a picture like the others
