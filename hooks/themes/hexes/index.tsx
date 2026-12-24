@@ -29,7 +29,7 @@ export const hexes: Theme = {
   face: FACE,
   draw: ({ Shader, Svg }, signals) => (
     <Shader module="./scene.ts" values={signals}>
-      <Svg source={STILL} alt="A dark honeycomb, part of it lit violet" />
+      <Svg source={STILL} alt="A dark honeycomb, part of it lit pink" />
     </Shader>
   ),
 }

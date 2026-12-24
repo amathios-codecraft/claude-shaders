@@ -40,8 +40,8 @@ const hexes: Drawing = (w, h, many) => {
     }
   }
   const lines = (d: string, color: string, fill: string) => (d === '' ? '' : `<path d="${d}" fill="${fill}" stroke="${color}" stroke-width="${n(side * 0.07)}"/>`)
-  return page(w, h, `<rect width="${w}" height="${h}" fill="#0b0a0f"/>${lines(groups[0], '#2b2838', 'none')}${lines(groups[1], '#5a4a96', '#15111f')}${lines(groups[2], '#a58bff', '#251a44')}<rect width="${w}" height="${h}" fill="url(#hexglow)"/>`,
-    glow('hexglow', '#7c5cff', 0.66, 0.45, 0.4, 0.3))
+  return page(w, h, `<rect width="${w}" height="${h}" fill="#0b0a0f"/>${lines(groups[0], '#2b2838', 'none')}${lines(groups[1], '#7a1f4c', '#170c15')}${lines(groups[2], '#ff3d86', '#350f22')}<rect width="${w}" height="${h}" fill="url(#hexglow)"/>`,
+    glow('hexglow', '#e0246e', 0.66, 0.45, 0.4, 0.3))
 }
 
 /** Six of the rain's characters, as strokes on a square of 10. */
