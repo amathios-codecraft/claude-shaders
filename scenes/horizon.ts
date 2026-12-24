@@ -1,4 +1,4 @@
-// parts: mood, noise
+// parts: mood, noise, door
 // passes: view
 // A black hole, its disk of light, and the stars it bends.
 const view = picture(p => {
@@ -118,5 +118,5 @@ const view = picture(p => {
     c = vec3(c + mix(vec3(1, 0.95, 0.85), hot, 0.4) * clamp(v.agents - i, 0, 1) * (1 - isHidden) * (exp(-dd * 16000) * 1.3 + 0.22 * exp(-dd * 900)))
   }
 
-  return shown(c, p.pixel)
+  return shown(c, p.uv, p.pixel)
 })

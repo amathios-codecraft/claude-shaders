@@ -5,7 +5,8 @@ const v = values({
   write: [0, 1],
   tool: [0, 1],
   wait: [0, 1],
-  error: [0, 1],
+  // Below 0 the scene is on its way out: another one was picked.
+  error: [-1, 1],
   done: [0, 1],
   pulse: [0, 1],
   agents: [0, 4],
@@ -22,7 +23,7 @@ const aspect = () => size.x / max(size.y, 1)
 
 /** think, write, error, wait: eased slowly, so a mood drifts in. */
 const mood: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
-  const now = vec4(v.think, v.write, v.error, v.wait)
+  const now = vec4(v.think, v.write, max(v.error, 0), v.wait)
   if (flow.at(vec2(0)).z < 0.5) return now
   return vec4(mix(now, mood.at(vec2(0)), exp(-dt * 1.6)))
 })

@@ -1,4 +1,4 @@
-// parts: mood, noise, fluid
+// parts: mood, noise, door, fluid
 // passes: view
 // Eternal Flow's Ferrofluid: a black magnetic liquid that stands up in spikes where it is
 // thick. In a dark room here, where it catches the light.
@@ -41,5 +41,5 @@ const view = picture(p => {
 
   const floor0 = toned(ground(uv, vec3(0.022, 0.024, 0.028), vec3(0.05, 0.054, 0.062), vec3(0.09, 0.1, 0.12)), m)
   const shade = smoothstep(0.05, 0.5, deep(vec2(uv.x + 0.004, uv.y + 0.014)))
-  return shown(vec3(mix(floor0 * (1 - 0.55 * shade), liquid * breath, smoothstep(0.1, 0.18, h))), p.pixel)
+  return shown(vec3(mix(floor0 * (1 - 0.55 * shade), liquid * breath, smoothstep(0.1, 0.18, h))), p.uv, p.pixel)
 })

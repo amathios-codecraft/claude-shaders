@@ -1,7 +1,8 @@
 /**
  * Plays themes on the graphics card, in a browser nobody sees, and draws every
  * mood to preview/<theme>/: `bun run preview [theme ...]`, every theme if none is
- * named. It also looks for flashes, and says how readable text stays on the app's
+ * named. sheet.png holds the moods, full.png the scene, glass.png the scene through
+ * the app's main panel, switch.png how it goes and comes. It also looks for flashes, and says how readable text stays on the app's
  * glass over each theme's worst moment.
  *
  * It needs Chromium: `bunx playwright-core install chromium-headless-shell`, or
@@ -72,8 +73,8 @@ const contrast = (a: Rgb, b: Rgb) => {
 }
 
 /** The least contrast of a text color on the glass, over any patch of a picture as wide as the glass blurs. */
-function leastContrast(rgb: Uint8Array, text: Rgb, tint: Rgb, opacity: number): number {
-  const patch = Math.max(2, Math.round((20 * 2 * width) / WINDOW[0]))
+function leastContrast(rgb: Uint8Array, text: Rgb, tint: Rgb, opacity: number, blur: number): number {
+  const patch = Math.max(2, Math.round((blur * 2 * width) / WINDOW[0]))
   let least = 21
   for (let y = 0; y + patch <= height; y += patch) {
     for (let x = 0; x + patch <= width; x += patch) {
@@ -89,7 +90,7 @@ function leastContrast(rgb: Uint8Array, text: Rgb, tint: Rgb, opacity: number): 
 
 const STEP = 1 / 30
 const [W, H] = [84, 53]
-type Drawn = { pictures: Record<string, number[]>; worst: number; over: number; card: string; idle: string }
+type Drawn = { pictures: Record<string, number[]>; worst: number; over: number; card: string; idle: string; door: string[] }
 
 /** Runs in the page: every mood in turn with a rest between, then the busiest it gets. */
 async function playAll({ program, moods, rest, sizes }: any): Promise<Drawn> {
@@ -113,6 +114,19 @@ async function playAll({ program, moods, rest, sizes }: any): Promise<Drawn> {
     run(after, { ...rest, ...signals })
     pictures[name] = text(toy.read(width, height))
     if (name === 'idle') idle = text(toy.read())
+  }
+
+  // Leaving, then arriving: another player, as the app starts every scene anew.
+  run(3, rest)
+  const door: string[] = []
+  for (const wait of [0.27, 0.13, 0.17, 0.33]) {
+    run(wait, { ...rest, error: -1 })
+    door.push(text(toy.read(width, height)))
+  }
+  const next = player(program, { window: WINDOW, composer: COMPOSER, width: FULL_W, height: FULL_H })
+  for (let i = 1; i <= 57; i++) {
+    next.step(STEP, rest, true)
+    if ([13, 21, 30, 57].includes(i)) door.push(text(next.read(width, height)))
   }
 
   // A beat every second while moods change. For each spot, how often it swings
@@ -141,7 +155,7 @@ async function playAll({ program, moods, rest, sizes }: any): Promise<Drawn> {
     })
     over = Math.max(over, flashing)
   }
-  return { pictures, worst, over, card: toy.card, idle }
+  return { pictures, worst, over, card: toy.card, idle, door }
 }
 
 const cache = `${process.env.HOME}/.cache/ms-playwright`
@@ -182,6 +196,47 @@ export const play = (page: Page, theme: string): Promise<Drawn> =>
     sizes: { FULL_W, FULL_H, width, height, W, H, STEP, WINDOW, COMPOSER },
   })
 
+/** Pictures side by side, four to a row. */
+function sheet(all: Uint8Array[]): Buffer {
+  const [columns, gap] = [4, 6]
+  const [sheetW, sheetH] = [columns * (width + gap) + gap, Math.ceil(all.length / columns) * (height + gap) + gap]
+  const whole = new Uint8Array(sheetW * sheetH * 3).fill(40)
+  all.forEach((rgb, i) => {
+    const [left, top] = [gap + (i % columns) * (width + gap), gap + Math.floor(i / columns) * (height + gap)]
+    for (let y = 0; y < height; y++) whole.set(rgb.subarray(y * width * 3, (y + 1) * width * 3), ((top + y) * sheetW + left) * 3)
+  })
+  return png(whole, sheetW, sheetH)
+}
+
+/** The full picture with the app's main panel over it: blurred, then tinted. */
+function throughGlass(rgb: Uint8Array, blur: number, tint: Rgb, opacity: number): Uint8Array {
+  const [x0, y0] = [Math.round(FULL_W * 0.28), 40]
+  const [w, h] = [FULL_W - 20 - x0, FULL_H - 20 - y0]
+  const place = (i: number) => ((y0 + Math.floor(i / 3 / w)) * FULL_W + x0 + (Math.floor(i / 3) % w)) * 3 + (i % 3)
+  let from = Float32Array.from({ length: w * h * 3 }, (_, i) => rgb[place(i)]!)
+  const reach = Math.round(blur)
+  // Three box blurs come close to the app's own: each a running sum along rows, then columns.
+  for (let turn = 0; turn < 6 && reach > 0; turn++) {
+    const [long, lines, along, across] = turn % 2 === 0 ? [w, h, 3, w * 3] as const : [h, w, w * 3, 3] as const
+    const to = new Float32Array(from.length)
+    for (let line = 0; line < lines; line++) {
+      for (let k = 0; k < 3; k++) {
+        const at = (n: number) => from[line * across + Math.min(Math.max(n, 0), long - 1) * along + k]!
+        let sum = 0
+        for (let n = -reach; n <= reach; n++) sum += at(n)
+        for (let n = 0; n < long; n++) {
+          to[line * across + n * along + k] = sum / (2 * reach + 1)
+          sum += at(n + reach + 1) - at(n - reach)
+        }
+      }
+    }
+    from = to
+  }
+  const all = rgb.slice()
+  from.forEach((x, i) => { all[place(i)] = tint[i % 3]! * opacity + x * (1 - opacity) })
+  return all
+}
+
 async function report(theme: string, drawn: Drawn) {
   const names = Object.keys(MOODS)
   const mine = names.map(name => bytes(drawn.pictures[name] as unknown as string))
@@ -189,25 +244,19 @@ async function report(theme: string, drawn: Drawn) {
   mkdirSync(out, { recursive: true })
   writeFileSync(`${out}/full.png`, png(bytes(drawn.idle), FULL_W, FULL_H))
 
-  // All moods on one sheet, in the order of MOODS.
-  const [columns, gap] = [4, 6]
-  const [sheetW, sheetH] = [columns * (width + gap) + gap, Math.ceil(names.length / columns) * (height + gap) + gap]
-  const sheet = new Uint8Array(sheetW * sheetH * 3).fill(40)
-  mine.forEach((rgb, i) => {
-    const [left, top] = [gap + (i % columns) * (width + gap), gap + Math.floor(i / columns) * (height + gap)]
-    for (let y = 0; y < height; y++) sheet.set(rgb.subarray(y * width * 3, (y + 1) * width * 3), ((top + y) * sheetW + left) * 3)
-  })
-  writeFileSync(`${out}/sheet.png`, png(sheet, sheetW, sheetH))
+  writeFileSync(`${out}/sheet.png`, sheet(mine))
+  writeFileSync(`${out}/switch.png`, sheet(drawn.door.map(bytes)))
 
   const flash = `flashes ${drawn.worst} a second at the worst spot (3 is the limit), ${((drawn.over / (W * H)) * 100).toFixed(1)}% of the window over it`
   const { THEMES } = await import('../hooks/themes')
   const look = THEMES[theme]?.look
   if (look === undefined) return console.log(`${theme}: ${flash}`)
   const { anchors } = (await import(`../hooks/themes/${theme}/index.tsx`)) as { anchors: Record<string, string> }
-  const glass = (look.backdrop as { glass: { tint: string; opacity: number } }).glass
+  const glass = (look.backdrop as { glass: { blur: number; tint: string; opacity: number } }).glass
+  writeFileSync(`${out}/glass.png`, png(throughGlass(bytes(drawn.idle), glass.blur, hex(glass.tint), glass.opacity), FULL_W, FULL_H))
   const text = [['text-muted', 4.5], ['text-primary', 7]] as const
   const said = text.map(([role, aim]) => {
-    const all = names.map((name, i) => ({ name, least: leastContrast(mine[i]!, hex(anchors[role]!), hex(glass.tint), glass.opacity) }))
+    const all = names.map((name, i) => ({ name, least: leastContrast(mine[i]!, hex(anchors[role]!), hex(glass.tint), glass.opacity, glass.blur) }))
     const { name, least } = all.reduce((a, b) => (b.least < a.least ? b : a))
     return `${role} ${least.toFixed(1)}:1 at worst, over ${name} (aim ${aim})${least < aim ? ' TOO LOW' : ''}`
   })

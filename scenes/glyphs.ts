@@ -1,4 +1,4 @@
-// parts: mood, noise, fluid
+// parts: mood, noise, door, fluid
 // passes: letters, view
 // Eternal Flow's Glyph Rain: a grid of characters, lit by the matter under them and by
 // the rain that runs down every column. They change slowly: the app stops a flicker.
@@ -72,5 +72,5 @@ const view = picture(p => {
   const bright = some * (0.3 + 0.8 * trail) + 0.1 * trail + drop * (0.25 + 0.6 * some)
   const c = vec3(mix(green, vec3(green * 0.5 + 0.5), clamp(drop + 0.3 * some * trail, 0, 1)) * glyph * bright * (0.95 + 0.7 * swell) * breath)
   const back = toned(ground(uv, vec3(0.001, 0.005, 0.003), vec3(0.003, 0.014, 0.008), vec3(0.004, 0.05, 0.022)), m)
-  return shown(vec3(back + c + green * some * 0.022), p.pixel)
+  return shown(vec3(back + c + green * some * 0.022), p.uv, p.pixel)
 })

@@ -1,4 +1,4 @@
-// parts: mood, noise, fluid, grains
+// parts: mood, noise, door, fluid, grains
 // passes: view, birds
 // crowd: 104
 // Eternal Flow's Murmuration: thousands of small birds against the last light, tracing
@@ -19,7 +19,7 @@ const view = picture(p => {
   const haze0 = 0.88 + 0.24 * churn(vec2(at.x * 1.4, at.y * 6), time * 0.03)
   const own = vec3(dusk * 0.52 * haze0 + vec3(1, 0.56, 0.24) * exp(-far * 3) * 0.26)
   const cool = vec3(mix(own, vec3(own.b * 1.2, own.g, own.r * 1.05), m.x * 0.55))
-  return shown(vec3(toned(cool, m) * (0.95 + 0.3 * swell) * breath), p.pixel)
+  return shown(vec3(toned(cool, m) * (0.95 + 0.3 * swell) * breath), p.uv, p.pixel)
 })
 
 /** How far a spot is from a line between two others. */

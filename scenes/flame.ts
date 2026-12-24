@@ -1,4 +1,4 @@
-// parts: mood, noise
+// parts: mood, noise, door
 // passes: view
 // Fire standing on the bottom edge of the window, with nothing under it.
 const view = picture(p => {
@@ -81,5 +81,5 @@ const view = picture(p => {
     c = vec3(c + mix(body, vec3(1, 0.75, 0.4), 0.4) * (exp(-dd * 1100) + 0.12 * exp(-dd * 60)) * lit * 1.4)
   }
 
-  return shown(c, p.pixel)
+  return shown(c, p.uv, p.pixel)
 })

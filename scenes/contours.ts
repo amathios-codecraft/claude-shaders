@@ -1,4 +1,4 @@
-// parts: mood, noise, fluid
+// parts: mood, noise, door, fluid
 // passes: view
 // Eternal Flow's Contours: matter as a living map, in glowing lines of equal height.
 const view = picture(p => {
@@ -22,5 +22,5 @@ const view = picture(p => {
   const neon = toned(mix(own, vec3(0.45, 0.5, 1), m.x * 0.55), m)
   const back = ground(uv, vec3(0.013, 0.013, 0.016), vec3(0.026, 0.026, 0.034), vec3(0.05, 0.05, 0.07))
   const light = vec3(neon * ((line * (0.6 + 0.45 * isMajor) + glow) * pulse * isSeen + 0.035 * smoothstep(0.5, 1, v0)) * (1.1 + 0.7 * swell) * breath)
-  return shown(vec3(toned(back, m) + light), p.pixel)
+  return shown(vec3(toned(back, m) + light), p.uv, p.pixel)
 })

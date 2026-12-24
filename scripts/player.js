@@ -57,7 +57,11 @@ export function player(program, { window: win, composer, width, height }) {
   }
   const settle = t => { if (t.levels > 1) { gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, t.texture); gl.generateMipmap(gl.TEXTURE_2D) } }
 
-  const step = (dt, values, wantPicture) => {
+  // The app lets every value slide to where it is sent.
+  let values
+  const step = (dt, sent, wantPicture) => {
+    values ??= { ...sent }
+    for (const k in sent) values[k] += (sent[k] - values[k]) * (1 - Math.exp(-dt / 0.3))
     for (const p of passes) {
       if (p.kind === 'buffer') {
         const b = buffers[p.name]

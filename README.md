@@ -59,6 +59,7 @@ To remove it, take the folder out again.
 - `/shader` opens a row of theme pictures above the message box. Click one to switch. **Off** stays on the left, and the themes scroll sideways beside it. The row stays until you close it, type `/shader` again or send a message. If that space is collapsed or busy, you get a text list instead.
 - `/shader flame` picks one. The start of a name is enough: `/shader hor`.
 - `/shader next` moves to the next one. So does **Next background** in the right-click menu, on any spot that isn't a link, code or selected text.
+- On a switch the old scene closes into the message box and the new one opens out of it. The app needs a second or two to start a new shader, and the dark moment between them covers that. **Off** closes the same way.
 - `/shader off` and `/shader on` switch it. The choice is remembered for new sessions.
 - **Background theme** in the settings menu sets the default.
 
@@ -94,6 +95,8 @@ bun run scenes && bun run preview
 ```
 
 The preview writes a picture of every mood, and one sheet of them all, to `preview/<name>/`. It also checks for flashes and for how readable text is on the glass. Name themes to draw only those: `bun run preview flame abyss`. Its flash check approximates the app's own, which has the last word.
+
+`glass.png` shows the scene through the app's main panel, and `switch.png` shows it leaving and arriving.
 
 To add a theme, write `scenes/<name>.ts`, run `bun run scenes` and `bun run stills <name>`, copy a theme's `index.tsx`, then name it in `hooks/themes/index.ts` and in the `options` of `.claude-plugin/plugin.json`.
 

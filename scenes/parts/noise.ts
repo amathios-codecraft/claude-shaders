@@ -23,6 +23,3 @@ const churn = (p: vec2, z: number) => {
 const squared = (x: number) => x * x
 /** A soft line, or a ring: 1 where `x` is 0, gone past `width`. */
 const bump = (x: number, width: number) => exp(-squared(x / width))
-
-/** Soft shoulder, and a grain of noise so the dark gradients don't band. */
-const shown = (c: vec3, at: vec2) => vec4(vec3(1 - exp(-c * 1.35) + (hash(at) - 0.5) / 255), 1)

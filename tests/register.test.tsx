@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 import type { On, Register } from 'claude-code'
 
-import { STUMBLE } from '../hooks/mood'
+import { LEAVING, STUMBLE } from '../hooks/mood'
 import { THEMES } from '../hooks/themes'
 
 const PLUGIN = 'living-shaders'
@@ -162,6 +162,50 @@ test('a build that takes no sound still gets the look', async ($, on) => {
   await start($)
   expect(seen.at(-1)?.sound).toBe(undefined)
   expect(seen.at(-1)).toMatchObject({ backdrop: { scene: 'aurora' } })
+})
+
+test('a scene closes before the next theme is set, and before Off', async ($, on) => {
+  const { clock, themes } = engine(on)
+  await start($)
+  const ui = await mount($)
+  const error = async () => ((await ui.find({ type: 'Shader' }))?.props.values as Record<string, number>).error
+  await clock.advance(5000)
+  expect(await error()).toBe(0)
+
+  await run($, 'flame')
+  await clock.settle()
+  expect(await error()).toBe(LEAVING)
+  expect(themes).toHaveLength(1)
+  // The pick changes on the way: only the last one is set.
+  await run($, 'smoke')
+  await clock.advance(1000)
+  expect(themes).toHaveLength(2)
+  expect(themes.at(-1)).toMatchObject({ backdrop: { scene: 'smoke' } })
+  // The old scene stays closed if it is drawn once more.
+  expect(await error()).toBe(LEAVING)
+
+  // Nothing of Smoke plays yet, so there is nothing to close.
+  await run($, 'aurora')
+  await clock.settle()
+  expect(themes.at(-1)).toMatchObject({ backdrop: { scene: 'aurora' } })
+  expect(await error()).toBe(0)
+
+  await clock.advance(5000)
+  await run($, 'off')
+  await clock.settle()
+  expect(await error()).toBe(LEAVING)
+  expect(themes).toHaveLength(3)
+  // Back before it was gone.
+  await run($, 'aurora')
+  await clock.settle()
+  expect(await error()).toBe(0)
+  await clock.advance(5000)
+  expect(themes).toHaveLength(3)
+
+  await run($, 'off')
+  await clock.advance(1000)
+  expect(themes.at(-1)).toBe('cleared')
+  await ui.unmount()
 })
 
 test('every theme draws its own shader over its own still', async ($, on) => {

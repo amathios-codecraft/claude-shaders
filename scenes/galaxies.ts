@@ -1,4 +1,4 @@
-// parts: mood, noise, fluid, grains, bloom
+// parts: mood, noise, door, fluid, grains, bloom
 // passes: seats, whirl, dust, grains, light, stars, bloom, view
 // crowd: 150
 // fine: 0.2
@@ -103,5 +103,5 @@ const view = picture(p => {
   const uv = p.uv
   const back = ground(uv, vec3(0.004, 0.004, 0.01), vec3(0.01, 0.008, 0.024), vec3(0.035, 0.025, 0.07))
   const c = vec3(back + (light.sample(uv, 0).xyz + haze.sample(uv).xyz * 0.7) * (0.95 + 0.8 * swell) * breath)
-  return shown(vec3(mix(c, toned(c, m), 0.86)), p.pixel)
+  return shown(vec3(mix(c, toned(c, m), 0.86)), p.uv, p.pixel)
 })

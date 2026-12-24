@@ -1,5 +1,5 @@
 // Written by scripts/scenes.ts from scenes/hexes.ts. Change that, then run `bun run scenes`.
-import { abs, buffer, clamp, composer, cos, dot, dt, exp, floor, fract, length, max, min, mix, mod, picture, pow, range, shader, sin, size, smoothstep, step, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, buffer, clamp, composer, cos, dot, dt, exp, floor, fract, length, log, max, min, mix, mod, picture, pow, range, shader, sin, size, smoothstep, step, time, values, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
 // What each number means: ../../mood.ts.
@@ -8,7 +8,8 @@ const v = values({
   write: [0, 1],
   tool: [0, 1],
   wait: [0, 1],
-  error: [0, 1],
+  // Below 0 the scene is on its way out: another one was picked.
+  error: [-1, 1],
   done: [0, 1],
   pulse: [0, 1],
   agents: [0, 4],
@@ -25,7 +26,7 @@ const aspect = () => size.x / max(size.y, 1)
 
 /** think, write, error, wait: eased slowly, so a mood drifts in. */
 const mood: Buffer = buffer({ size: [1, 1], float: 32, filter: 'nearest' }, () => {
-  const now = vec4(v.think, v.write, v.error, v.wait)
+  const now = vec4(v.think, v.write, max(v.error, 0), v.wait)
   if (flow.at(vec2(0)).z < 0.5) return now
   return vec4(mix(now, mood.at(vec2(0)), exp(-dt * 1.6)))
 })
@@ -90,8 +91,36 @@ const squared = (x: number) => x * x
 /** A soft line, or a ring: 1 where `x` is 0, gone past `width`. */
 const bump = (x: number, width: number) => exp(-squared(x / width))
 
-/** Soft shoulder, and a grain of noise so the dark gradients don't band. */
-const shown = (c: vec3, at: vec2) => vec4(vec3(1 - exp(-c * 1.35) + (hash(at) - 0.5) / 255), 1)
+// --- Coming and going -------------------------------------------------------
+// The app stops a scene as soon as another is asked for, and takes a second or
+// more to start that one. So the mod tells a scene first that it has to go: it is
+// drawn into the message box, which leaves a dark, calm frame to wait on. The new
+// one starts from the same dark and opens out of the box.
+
+/** Seconds since it was told to go: the app slides a value there at a known pace, which is undone here. */
+const leaving = () => -0.3 * log(1 - clamp(-v.error, 0, 0.99))
+/** How open the scene is, 0 to 1: `time` starts with it. */
+const open = () => min(smoothstep(0.1, 1.5, time), 1 - smoothstep(0, 0.8, leaving()))
+/** How far a spot is from the top of the message box, in window heights. */
+const fromBox = (uv: vec2) => length(vec2((uv - vec2((composer.x + composer.z) * 0.5, composer.w)) * vec2(aspect(), 1)))
+/** 1 where the scene shows, 0 where it is gone or yet to come. Things drawn over a view ask it too. */
+const shows = (uv: vec2) => {
+  const edge = open() * 1.75
+  const ragged = min(edge * 0.4, 0.2) * noise(vec2(uv.x * aspect() * 5 + 7, uv.y * 5 - time * 0.3))
+  return smoothstep(edge, edge - min(edge * 0.35, 0.13) - 0.001, fromBox(uv) + ragged)
+}
+
+/** The scene as the door leaves it to see. Its edge burns with the scene's own light, and a little stays over the box. */
+const doored = (c: vec3, uv: vec2) => {
+  const here = shows(uv)
+  const isMoving = 1 - squared(2 * open() - 1)
+  const rim = 4 * here * (1 - here) * isMoving
+  const rest = vec3(vec3(0.007, 0.009, 0.016) + vec3(0.07, 0.09, 0.16) * exp(-fromBox(uv) * 4.5))
+  return vec3(mix(rest, c, here) + (c * 1.6 + vec3(0.1, 0.13, 0.22)) * rim * 0.8)
+}
+
+/** The last step of a scene: the door, a soft shoulder, and a grain of noise so the dark gradients don't band. */
+const shown = (c: vec3, uv: vec2, at: vec2) => vec4(vec3(1 - exp(-doored(c, uv) * 1.35) + (hash(at) - 0.5) / 255), 1)
 
 // A grid of thin hexagons lit by slow water light: the background of nikon-amathios.dev,
 // from its own shader, answering to what Claude does.
@@ -174,7 +203,7 @@ const view = picture(p => {
     c = vec3(c + mix(color, vec3(1, 0.8, 0.95), 0.25) * clamp(v.agents - i, 0, 1) * near * smoothstep(0, 0.25, part) * smoothstep(1, 0.75, part) * (line * 0.75 + halo * 0.3 + 0.035))
   }
 
-  return vec4(vec3(c + (hash(p.pixel) - 0.5) / 255), 1)
+  return vec4(vec3(doored(c, p.uv) + (hash(p.pixel) - 0.5) / 255), 1)
 })
 
 export default shader({ fps: 30, passes: [mood, flow, marks, dots, view] })

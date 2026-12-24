@@ -1,4 +1,4 @@
-// parts: mood, noise, fluid
+// parts: mood, noise, door, fluid
 // passes: view
 // Eternal Flow's Oil Slick: a thin film on wet asphalt, colored by how thick it is.
 const view = picture(p => {
@@ -22,5 +22,5 @@ const view = picture(p => {
   const stone = 0.55 * noise(vec2(p.point / 3)) + 0.45 * noise(vec2(p.point / 7 + 9))
   const lamp = bump(uv.x - 0.64, 0.17) * smoothstep(0.1, 1, uv.y) * (0.65 + 0.35 * churn(vec2(at.x * 4, at.y * 24), time * 0.1))
   const road = toned(vec3((mix(vec3(0.03, 0.032, 0.036), vec3(0.055, 0.06, 0.068), noise(vec2(at * 5)))) * (0.45 + 0.9 * stone) + vec3(0.5, 0.62, 0.8) * lamp * 0.1), m)
-  return shown(vec3(road * (1 - 0.4 * film) + color * film * (0.28 + 0.2 * uv.y + 0.25 * swell) * (0.8 + 0.4 * stone) * breath + shine * film * 0.22), p.pixel)
+  return shown(vec3(road * (1 - 0.4 * film) + color * film * (0.28 + 0.2 * uv.y + 0.25 * swell) * (0.8 + 0.4 * stone) * breath + shine * film * 0.22), p.uv, p.pixel)
 })

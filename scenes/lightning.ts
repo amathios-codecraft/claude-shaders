@@ -1,4 +1,4 @@
-// parts: mood, noise, fluid, bloom
+// parts: mood, noise, door, fluid, bloom
 // fine: 0.25
 // passes: veins, strikes, light, bloom, view
 // Eternal Flow's Lightning, in slow motion: a web of filaments lives in the matter, and
@@ -63,5 +63,5 @@ const view = picture(p => {
   const uv = p.uv
   const back = toned(ground(uv, vec3(0.008, 0.008, 0.026), vec3(0.028, 0.03, 0.085), vec3(0.1, 0.1, 0.27)), m)
   const cloud = mix(back, toned(vec3(0.07, 0.062, 0.16), m), smooth(uv, 2, 0.8) * 0.4)
-  return shown(vec3(cloud + (light.sample(uv).xyz + haze.sample(uv).xyz * 1.6) * (0.75 + 0.5 * swell) * breath), p.pixel)
+  return shown(vec3(cloud + (light.sample(uv).xyz + haze.sample(uv).xyz * 1.6) * (0.75 + 0.5 * swell) * breath), p.uv, p.pixel)
 })

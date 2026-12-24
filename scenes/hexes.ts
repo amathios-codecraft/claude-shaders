@@ -1,4 +1,4 @@
-// parts: mood, noise
+// parts: mood, noise, door
 // passes: view
 // A grid of thin hexagons lit by slow water light: the background of nikon-amathios.dev,
 // from its own shader, answering to what Claude does.
@@ -81,5 +81,5 @@ const view = picture(p => {
     c = vec3(c + mix(color, vec3(1, 0.8, 0.95), 0.25) * clamp(v.agents - i, 0, 1) * near * smoothstep(0, 0.25, part) * smoothstep(1, 0.75, part) * (line * 0.75 + halo * 0.3 + 0.035))
   }
 
-  return vec4(vec3(c + (hash(p.pixel) - 0.5) / 255), 1)
+  return vec4(vec3(doored(c, p.uv) + (hash(p.pixel) - 0.5) / 255), 1)
 })

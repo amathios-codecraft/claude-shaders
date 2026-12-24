@@ -1,4 +1,4 @@
-// parts: mood, noise, fluid, grains
+// parts: mood, noise, door, fluid, grains
 // passes: trail, wakes, soft, view
 // crowd: 144
 // Eternal Flow's Bioluminescence: plankton in a night sea, dark until the water around it
@@ -34,5 +34,5 @@ const view = picture(p => {
   const back = ground(uv, vec3(0.001, 0.007, 0.016), vec3(0.003, 0.03, 0.05), vec3(0.008, 0.07, 0.1))
   const glow = vec3(trail.sample(uv, 0).xyz + soft.sample(uv).xyz * 1.1)
   const own = vec3(mix(glow, vec3(glow.g * 0.62, glow.g * 0.5, glow.b * 1.1), m.x * 0.7))
-  return shown(toned(vec3(back + own * (1.2 + 0.8 * swell) * breath), m), p.pixel)
+  return shown(toned(vec3(back + own * (1.2 + 0.8 * swell) * breath), m), p.uv, p.pixel)
 })

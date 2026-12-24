@@ -1,4 +1,4 @@
-// parts: mood, noise, fluid
+// parts: mood, noise, door, fluid
 // passes: view
 // Eternal Flow's Smoke: soft colored plumes that shade themselves.
 const view = picture(p => {
@@ -16,5 +16,5 @@ const view = picture(p => {
   const tint = toned(mix(own, vec3(0.36, 0.42, 1), m.x * 0.5), m)
   const body = vec3(tint * (0.26 + 0.52 * lit + 0.4 * detail) * (1 + 0.5 * swell) * breath)
   const back = toned(ground(uv, vec3(0.02, 0.01, 0.03), vec3(0.05, 0.022, 0.07), vec3(0.16, 0.06, 0.18)), m)
-  return shown(vec3(mix(back, body, a * 0.88) + body * a * a * 0.1), p.pixel)
+  return shown(vec3(mix(back, body, a * 0.88) + body * a * a * 0.1), p.uv, p.pixel)
 })

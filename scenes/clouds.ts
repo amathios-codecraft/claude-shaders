@@ -1,4 +1,4 @@
-// parts: mood, noise, fluid
+// parts: mood, noise, door, fluid
 // passes: view
 // Eternal Flow's Sunset Clouds, later in the evening: matter as clouds, lit by a low sun
 // that each patch looks for through the rest.
@@ -27,5 +27,5 @@ const view = picture(p => {
   const cloud = vec3(cloud2 + vec3(1, 0.8, 0.52) * rim * 0.6)
   const own = vec3(mix(sky, cloud, smoothstep(0.02, 0.6, c)))
   const cool = vec3(mix(own, vec3(own.b * 1.1, own.g * 0.9, own.r * 1.15), m.x * 0.55))
-  return shown(vec3(toned(cool, m) * (0.92 + 0.35 * swell) * breath), p.pixel)
+  return shown(vec3(toned(cool, m) * (0.92 + 0.35 * swell) * breath), p.uv, p.pixel)
 })

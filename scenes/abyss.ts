@@ -1,4 +1,4 @@
-// parts: mood, noise
+// parts: mood, noise, door
 // passes: view
 // Rays of day falling into deep water, down to where there is none.
 const view = picture(p => {
@@ -56,5 +56,5 @@ const view = picture(p => {
     c = vec3(c + (bright + 0.08) * clamp(v.agents - i, 0, 1) * ray * smoothstep(0.12, 1, y) * 0.34)
   }
 
-  return shown(c, p.pixel)
+  return shown(c, p.uv, p.pixel)
 })

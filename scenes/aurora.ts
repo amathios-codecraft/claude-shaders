@@ -1,4 +1,4 @@
-// parts: mood, noise
+// parts: mood, noise, door
 // passes: view
 // Northern lights and nothing else: curtains of light on an empty night.
 const view = picture(p => {
@@ -74,5 +74,5 @@ const view = picture(p => {
   const streaks = 0.5 * noise(vec2(x * 23, y * 2.2 - time * 0.45)) + 0.5 * noise(vec2(x * 57 + 9, y * 3.4 - time * 0.7))
   c = vec3(c + low * m.y * column * smoothstep(-0.02, 0.03, above) * exp(-max(above, 0) * 3.4) * pow(streaks, 2.5) * 0.8)
 
-  return shown(c, p.pixel)
+  return shown(c, p.uv, p.pixel)
 })

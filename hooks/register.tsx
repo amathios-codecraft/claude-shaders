@@ -1,14 +1,28 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { type Host, Mood } from './mood'
+import { type Host, LEAVING, Mood } from './mood'
 import { picker } from './picker'
 import { chosen, findTheme, menu, nextTheme, type Pick, THEMES } from './themes'
 
 const COMMAND = 'shader'
 const STORE_PICK = 'pick'
 
+/** How long a scene takes to close (scenes/parts/door.ts). */
+const LEAVE_MS = 850
+/** The app plays nothing of a new theme for this long. */
+const START_MS = 1000
+
 /** What shows in this session, and the settings' theme that /shader picks over. */
-type Shown = { theme: string; readonly configured: string | undefined }
+type Shown = {
+  /** What was picked, and what the app was last given: they differ while a scene closes. */
+  theme: string
+  standing: string
+  /** When `standing` was given. */
+  since: number
+  /** The closing under way: another object for each one. */
+  leaving: object | undefined
+  readonly configured: string | undefined
+}
 
 async function show($: EngineInterface, shown: Shown, name: string) {
   const theme = THEMES[name]
@@ -20,22 +34,48 @@ async function show($: EngineInterface, shown: Shown, name: string) {
   if (set?.isDrawn === false) $.ui.log(set.reason, { to: 'debug' })
 }
 
+/** Hands the app what is picked by now. */
+async function put($: EngineInterface, shown: Shown) {
+  shown.leaving = undefined
+  shown.standing = shown.theme
+  shown.since = await $.clock.now()
+  await (shown.theme === 'off' ? $.theme.clear() : show($, shown, shown.theme))
+}
+
+/**
+ * The app stops a scene as soon as another theme is set, then takes a second or
+ * more to start that one. So the scene closes first, while it still plays, and
+ * the wait passes on the calm frame it ends on. The new one opens by itself.
+ */
+async function swap($: EngineInterface, shown: Shown) {
+  const now = await $.clock.now()
+  if (shown.theme === shown.standing) {
+    // Picked again on its way out: it comes back.
+    shown.leaving = undefined
+    $.ui.invalidate('ui.render')
+    return
+  }
+  // The closing under way ends on whatever is picked by then.
+  if (shown.leaving !== undefined) return
+  // One theme stands per session, whoever set it: this clears only its own.
+  if (shown.standing === 'off' || now - shown.since < START_MS) return put($, shown)
+  const leaving = {}
+  shown.leaving = leaving
+  $.ui.invalidate('ui.render')
+  $.clock.after(LEAVE_MS, () => (shown.leaving === leaving ? put($, shown) : undefined))
+}
+
 async function choose($: EngineInterface, shown: Shown, name: string) {
-  const wasOn = shown.theme !== 'off'
   shown.theme = name
   const pick: Pick = { theme: name, over: shown.configured ?? null }
   // The picker's mark and the right-click row move at once, and saving holds nothing up.
   $.ui.invalidate('ui.render')
-  await Promise.all([
-    // One theme stands per session, whoever set it: clear only when it was ours.
-    name !== 'off' ? show($, shown, name) : wasOn ? $.theme.clear() : undefined,
-    $.store.set(STORE_PICK, pick),
-  ])
+  await Promise.all([swap($, shown), $.store.set(STORE_PICK, pick)])
 }
 
 export const register: Register = (on, options) => {
   const configured = typeof options.theme === 'string' ? options.theme : undefined
-  const shown: Shown = { theme: chosen(undefined, configured), configured }
+  const shown: Shown = { theme: chosen(undefined, configured), standing: 'off', since: 0, leaving: undefined, configured }
   // Both are wired once the session starts, when there is a clock and a screen.
   const host: Host = { after: () => {}, changed: () => {} }
   const mood = new Mood(host)
@@ -55,7 +95,7 @@ export const register: Register = (on, options) => {
       argumentHint: '[theme|next|on|off]',
       immediate: true,
     })
-    await show($, shown, shown.theme)
+    if (shown.theme !== 'off') await put($, shown)
     return next(e)
   })
 
@@ -144,7 +184,10 @@ export const register: Register = (on, options) => {
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
     if (e.surface !== 'desktop' || e.props.plugin !== $.plugin.name) return next(e)
     const theme = THEMES[e.props.scene]
-    return theme === undefined ? next(e) : theme.draw($.ui.resolve(e), mood.signals())
+    if (theme === undefined) return next(e)
+    // The app may ask for the old scene once more after the new theme is set.
+    const isLeaving = shown.leaving !== undefined || e.props.scene !== shown.standing
+    return theme.draw($.ui.resolve(e), isLeaving ? { ...mood.signals(), error: LEAVING } : mood.signals())
   })
 
   on('ui.render', { component: 'ContextMenu' }, ($, e, next) => {

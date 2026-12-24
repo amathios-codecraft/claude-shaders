@@ -1,4 +1,4 @@
-// parts: mood, noise, fluid
+// parts: mood, noise, door, fluid
 // passes: webs, view
 // Eternal Flow's Caustics: down into clear water, where matter bends the sunlight into webs.
 /** How many cells the web is before it repeats. */
@@ -41,5 +41,5 @@ const view = picture(p => {
   const sea = toned(mix(vec3(0.1, 0.6, 0.67), vec3(0.18, 0.3, 0.95), m.x * 0.65), m)
   const sun = toned(mix(vec3(0.72, 1, 0.95), vec3(0.68, 0.76, 1), m.x * 0.6), m)
   const back = toned(ground(uv, vec3(0.003, 0.02, 0.026), vec3(0.012, 0.075, 0.085), vec3(0.03, 0.2, 0.2)), m)
-  return shown(vec3(mix(back, back * 0.6 + sea * 0.17, water * 0.8) + sun * light * (0.34 + 0.25 * swell) * breath), p.pixel)
+  return shown(vec3(mix(back, back * 0.6 + sea * 0.17, water * 0.8) + sun * light * (0.34 + 0.25 * swell) * breath), p.uv, p.pixel)
 })

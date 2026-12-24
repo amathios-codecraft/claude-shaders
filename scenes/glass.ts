@@ -1,4 +1,4 @@
-// parts: mood, noise, fluid
+// parts: mood, noise, door, fluid
 // passes: view
 // Eternal Flow's Liquid Glass: matter as a thick, glossy, colored glass.
 const body0 = (uv: vec2) => smooth(uv, 2, 1.1)
@@ -41,5 +41,5 @@ const view = picture(p => {
 
   const ground0 = toned(behind(uv), m)
   const halo = smoothstep(0.02, 0.16, h) * (1 - mask)
-  return shown(vec3(mix(ground0, glass, mask) + tint * halo * (0.07 + 0.2 * swell)), p.pixel)
+  return shown(vec3(mix(ground0, glass, mask) + tint * halo * (0.07 + 0.2 * swell)), p.uv, p.pixel)
 })

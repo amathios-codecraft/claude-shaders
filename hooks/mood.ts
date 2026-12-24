@@ -15,7 +15,7 @@ export type Signals = {
   tool: number
   /** 1 while a permission prompt or a question waits on the person. */
   wait: number
-  /** 0.45 for a few seconds after a tool fails, 1 once a turn failed. */
+  /** 0.45 for a few seconds after a tool fails, 1 once a turn failed, and LEAVING while the scene makes way. */
   error: number
   /** 1 from the turn's answer to the next turn. */
   done: number
@@ -38,6 +38,8 @@ export type TurnEnd = 'answer' | 'aborted' | 'refusal' | 'error'
 export const BEAT_MS = 1000
 export const STUMBLE_MS = 3500
 export const STUMBLE = 0.45
+/** What `error` is while another theme is on its way: all eight values a shader may have are taken. */
+export const LEAVING = -1
 const MAX_AGENTS = 4
 
 type Phase = 'idle' | 'thinking' | 'writing'
