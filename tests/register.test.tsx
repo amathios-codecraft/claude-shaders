@@ -283,26 +283,41 @@ test('/shader opens a picker above the input, and a click switches', async ($, o
   await ui.unmount()
 })
 
-test('the picker closes on a second /shader and on a message', async ($, on) => {
-  const { clock } = engine(on)
+test('the picker stays open while Claude works, and a click there switches at once', async ($, on) => {
+  const { clock, themes } = engine(on)
   emptyBand(on)
   await start($)
   const ui = await band($)
   const isOpen = async () => (await ui.find({ key: 'close' })) !== undefined
+  // The app queues what is typed while Claude works: two in a row still open it.
   await run($, '')
-  await clock.settle()
-  expect(await isOpen()).toBe(true)
-  await run($, '')
-  await clock.settle()
-  expect(await isOpen()).toBe(false)
-  // With the background off, nothing else asks for the redraw.
-  await run($, 'off')
   await run($, '')
   await clock.settle()
   expect(await isOpen()).toBe(true)
   await $.turn.start({ text: 'hello', ...TURN })
+  await clock.advance(5000)
+  expect(await isOpen()).toBe(true)
+  await ui.press({ key: 'wind' })
+  await clock.advance(1000)
+  expect(themes.at(-1)).toMatchObject({ backdrop: { scene: 'wind' } })
+  await ui.press({ key: 'close' })
   await clock.settle()
   expect(await isOpen()).toBe(false)
+  await ui.unmount()
+})
+
+test('a right click opens the picker', async ($, on) => {
+  const { clock } = engine(on)
+  emptyBand(on)
+  await start($)
+  const ui = await band($)
+  await clock.settle()
+  const menu = await $.ui.mount({ plugin: PLUGIN, component: 'ContextMenu', requestId: 'menu', surface: 'desktop', props: {} })
+  await menu.press({ key: 'choose-background' })
+  await clock.settle()
+  expect(await ui.find({ key: 'close' })).toBeDefined()
+  expect(await menu.find({ key: 'choose-background' })).toBe(undefined)
+  await menu.unmount()
   await ui.unmount()
 })
 

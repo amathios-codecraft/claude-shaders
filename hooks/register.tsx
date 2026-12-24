@@ -40,6 +40,8 @@ async function put($: EngineInterface, shown: Shown) {
   shown.standing = shown.theme
   shown.since = await $.clock.now()
   await (shown.theme === 'off' ? $.theme.clear() : show($, shown, shown.theme))
+  // The new scene may have been drawn before this knew it stands.
+  $.ui.invalidate('ui.render')
 }
 
 /**
@@ -103,7 +105,8 @@ export const register: Register = (on, options) => {
     const want = e.args.trim().toLowerCase()
     if (want === '') {
       if (!isPickerSeen) return { text: menu(shown.theme) }
-      isPicking = !isPicking
+      // The app may queue it while Claude works, so two of them must not open and close it.
+      isPicking = true
       $.ui.invalidate('ui.render')
       // Typed on a phone, the row opens on the desktop: say it there too.
       return e.origin.kind === 'bridge' ? { text: menu(shown.theme) } : {}
@@ -133,11 +136,6 @@ export const register: Register = (on, options) => {
   on('turn.start', ($, e, next) => {
     if (e.agentId === undefined) {
       mood.turnStarted()
-      // A message sent is a theme settled on.
-      if (isPicking) {
-        isPicking = false
-        $.ui.invalidate('ui.render')
-      }
     } else mood.agentStarted(e.agentId)
     return next(e)
   })
@@ -194,12 +192,23 @@ export const register: Register = (on, options) => {
     // Only on bare ground: a menu on a link, code or a selection is about that.
     const { link, code, selection } = e.props
     if (link !== undefined || code !== undefined || selection !== undefined) return next(e)
-    const { Button, Text } = $.ui.resolve(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
     const name = nextTheme(shown.theme)
+    const open = () => {
+      isPicking = true
+      $.ui.invalidate('ui.render')
+    }
     return (
-      <Button key="next-background" onPress={() => choose($, shown, name)}>
-        {shown.theme === 'off' ? 'Show the living background' : 'Next background'} <Text dimColor>{THEMES[name]?.label}</Text>
-      </Button>
+      <Box flexDirection="column">
+        {isPickerSeen && !isPicking && (
+          <Button key="choose-background" onPress={open}>
+            Choose a background
+          </Button>
+        )}
+        <Button key="next-background" onPress={() => choose($, shown, name)}>
+          {shown.theme === 'off' ? 'Show the living background' : 'Next background'} <Text dimColor>{THEMES[name]?.label}</Text>
+        </Button>
+      </Box>
     )
   })
 
