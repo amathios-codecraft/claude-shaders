@@ -9,7 +9,6 @@ import { bubbles } from './bubbles'
 import { caustics } from './caustics'
 import { clouds } from './clouds'
 import { contours } from './contours'
-import { embers } from './embers'
 import { ferrofluid } from './ferrofluid'
 import { flame } from './flame'
 import { galaxies } from './galaxies'
@@ -20,7 +19,6 @@ import { horizon } from './horizon'
 import { lightning } from './lightning'
 import { murmuration } from './murmuration'
 import { oilslick } from './oilslick'
-import { sand } from './sand'
 import { smoke } from './smoke'
 import { wind } from './wind'
 
@@ -52,8 +50,6 @@ export const THEMES: Readonly<Record<string, Theme>> = {
   clouds,
   glyphs,
   lightning,
-  sand,
-  embers,
   wind,
   bubbles,
   bioluminescence,

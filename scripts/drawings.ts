@@ -76,16 +76,6 @@ const bubbles: Drawing = (w, h, many) => {
   return page(w, h, `<rect width="${w}" height="${h}" fill="#050a18"/><rect width="${w}" height="${h}" fill="url(#seaglow)"/><g fill="#fff" opacity=".85">${all.join('')}</g>`, glow('seaglow', '#1d3f8c', 0.55, 0.4, 0.7, 0.6))
 }
 
-const embers: Drawing = (w, h, many) => {
-  const colors = ['#ffcf6b', '#ff8a3c', '#ff6a2a', '#d4ff8a']
-  const groups = colors.map((color, k) => {
-    const mine = strewn(w, h, many).filter(({ i }) => (i % 11 === 0 ? 3 : i % 3) === k)
-    return `<g fill="${color}">${mine.map(({ x, y, off, i }) => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(w * (0.0022 + 0.006 * luck(i, 5) ** 3) * (1.2 - off * 0.5) * Math.sqrt(260 / many))}"/>`).join('')}</g>`
-  })
-  return page(w, h, `<rect width="${w}" height="${h}" fill="#070302"/><rect width="${w}" height="${h}" fill="url(#emberglow)"/><rect width="${w}" height="${h}" fill="url(#emberglow2)"/>${groups.join('')}`,
-    glow('emberglow', '#a3420f', 0.6, 0.5, 0.42, 0.45) + glow('emberglow2', '#8a3a10', 0.24, 0.72, 0.3, 0.4))
-}
-
 const murmuration: Drawing = (w, h, many) => {
   const birds = strewn(w, h, many).map(({ x, y, i }) => {
     const [a, turn] = [w * (0.005 + 0.007 * luck(i, 5)) * Math.sqrt(420 / many), luck(i, 6) * 0.9 - 0.45]
@@ -100,6 +90,5 @@ export const DRAWINGS: Record<string, { draw: Drawing; still: number; face: numb
   hexes: { draw: hexes, still: 150, face: 46 },
   glyphs: { draw: glyphs, still: 300, face: 54 },
   bubbles: { draw: bubbles, still: 80, face: 19 },
-  embers: { draw: embers, still: 260, face: 62 },
   murmuration: { draw: murmuration, still: 420, face: 90 },
 }

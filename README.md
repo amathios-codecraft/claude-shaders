@@ -27,8 +27,6 @@ The rest are drawn from one real fluid, after Eternal Flow. Unseen things wander
 | **Sunset Clouds** | clouds in front of a low evening sun |
 | **Glyph Rain** | green characters, lit by the fluid under them |
 | **Lightning** | slow bolts that creep through it |
-| **Sand** | fifty thousand grains |
-| **Embers** | thousands of glowing sparks |
 | **Wind** | silky strokes that fade |
 | **Bubbles** | soap bubbles that swell and pop |
 | **Bioluminescence** | a night sea that glows where it is stirred |

@@ -17,7 +17,6 @@ type Spot = readonly [number, number]
 
 /** The part of the window each one shows, where the whole is too fine to read: middle x and y, and width. */
 const CLOSE: Record<string, readonly [number, number, number]> = {
-  sand: [0.4, 0.55, 0.62],
   ferrofluid: [0.42, 0.55, 0.6],
 }
 
