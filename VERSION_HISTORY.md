@@ -1,5 +1,13 @@
 # Version History
 
+## 0.7.0 — 2026-12-24
+- Hide the wait on a theme switch: the old scene closes into the message box, and the new one opens out of it, also to and from Off
+- Remove the Sand and Embers themes
+- Bring back Aurora's first look, without the ground and stars
+- Make Murmuration's birds larger and sharper, under a lighter sky and clearer panels
+- Sharpen Galaxies: arms wound from thin threads, stars as sharp as the screen, and clearer panels
+- Show each theme through the app's glass, and its switch, in the preview
+
 ## 0.6.0 — 2026-12-24
 - Add seven themes of things the fluid carries, after Eternal Flow: Sand, Embers, Wind, Bubbles, Bioluminescence, Murmuration and Galaxies
 
