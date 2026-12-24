@@ -1,5 +1,8 @@
 # Version History
 
+## 0.5.0 — 2026-12-24
+- Add nine themes drawn from one real fluid, after Eternal Flow: Liquid Glass, Smoke, Contours, Caustics, Oil Slick, Ferrofluid, Sunset Clouds, Glyph Rain and Lightning
+
 ## 0.4.0 — 2026-12-24
 - Remove the Ink theme
 - Rework Aurora into nothing but curtains of light, with no ground and no stars

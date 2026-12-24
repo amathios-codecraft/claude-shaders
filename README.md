@@ -14,9 +14,25 @@ It is an official-style mod: it patches nothing in the app, and it never stores 
 | **Event Horizon** | a black hole and its blue disk | the disk turns violet | a star falls in | a moon | the disk tears, red | a jet of light |
 | **Flame** | low fire along the bottom edge | violet-edged flames | a tongue leaps up | a tongue of its own | smoke and dull red | golden fire |
 
+The rest are drawn from one real fluid, after Eternal Flow. Unseen things wander through the window, stir it and leave matter in it:
+
+| Theme | What the fluid looks like |
+| --- | --- |
+| **Liquid Glass** | thick, glossy, colored glass |
+| **Smoke** | soft plumes that shade themselves |
+| **Contours** | a living map in glowing lines |
+| **Caustics** | clear water that bends sunlight into webs |
+| **Oil Slick** | a rainbow film on wet asphalt |
+| **Ferrofluid** | a black magnetic liquid that stands up in spikes |
+| **Sunset Clouds** | clouds in front of a low evening sun |
+| **Glyph Rain** | green characters, lit by the fluid under them |
+| **Lightning** | slow bolts that creep through it |
+
+In these, thinking makes everything move faster, a tool call is a burst, each subagent circles on its own, and the colors turn amber, red or gold.
+
 Every theme speaks the same language:
 
-- **Writing** sends something up from the message box: light, sparks.
+- **Writing** sends something up from the message box: light, sparks or jets of the fluid.
 - **Waiting for you** is slow amber breathing.
 - **A failed tool** is red for 3.5 seconds. **A failed turn** stays red until your next message.
 - **Finished** swells once, then stays gold until your next message.
