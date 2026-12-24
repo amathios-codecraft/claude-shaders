@@ -35,7 +35,7 @@ To remove it, take the folder out again.
 
 ## Use
 
-- `/shader` lists the themes.
+- `/shader` opens a row of theme pictures above the message box. Click one to switch. The row stays until you close it, type `/shader` again or send a message. If that space is collapsed or busy, you get a text list instead.
 - `/shader ink` picks one. The start of a name is enough: `/shader hor`.
 - `/shader next` moves to the next one. So does **Next background** in the right-click menu, on any spot that isn't a link, code or selected text.
 - `/shader off` and `/shader on` switch it. The choice is remembered for new sessions.
@@ -56,6 +56,7 @@ On a laptop with two graphics chips the app may pick the slower one, and draw a 
 | `hooks/mood.ts` | Turns events into the eight numbers every shader reads |
 | `hooks/register.tsx` | The hooks and `/shader` |
 | `hooks/themes/index.ts` | The list of themes |
+| `hooks/picker.tsx` | The row of theme pictures above the message box |
 | `hooks/themes/look.ts` | Builds a theme's colors, glass and sounds |
 | `hooks/themes/<name>/` | One theme: `scene.ts` is its shader, `still.ts` its still picture, `index.tsx` its look |
 | `scripts/` | Runs a theme's shader on the CPU, to look at it without the app |

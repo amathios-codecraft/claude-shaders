@@ -1,5 +1,8 @@
 # Version History
 
+## 0.3.0 — 2026-12-24
+- Add a theme picker with pictures above the message box, opened with /shader
+
 ## 0.2.0 — 2026-12-23
 - Add the Ink, Abyss, Event Horizon and Hearth themes
 - Add Next background to the right-click menu, and /shader next
