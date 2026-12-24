@@ -90,7 +90,7 @@ function leastContrast(rgb: Uint8Array, text: Rgb, tint: Rgb, opacity: number, b
 
 const STEP = 1 / 30
 const [W, H] = [84, 53]
-type Drawn = { pictures: Record<string, number[]>; worst: number; over: number; card: string; idle: string; door: string[] }
+type Drawn = { pictures: Record<string, number[]>; worst: number; over: number; card: string; idle: string; door: string[]; budget: Record<string, number> }
 
 /** Runs in the page: every mood in turn with a rest between, then the busiest it gets. */
 async function playAll({ program, moods, rest, sizes }: any): Promise<Drawn> {
@@ -155,7 +155,12 @@ async function playAll({ program, moods, rest, sizes }: any): Promise<Drawn> {
     })
     over = Math.max(over, flashing)
   }
-  return { pictures, worst, over, card: toy.card, idle, door }
+  // A softer picture, as a slow graphics card gets: each particle takes a larger share there.
+  const soft = player(program, { window: WINDOW, composer: COMPOSER, width: FULL_W * 0.5, height: Math.round(FULL_H * 0.5) })
+  for (let i = 0; i < 450; i++) soft.step(STEP, { ...rest, tool: 1, agents: 4, pulse: Math.floor(i / 30) % 2 }, i % 10 === 0)
+  const budget: Record<string, number> = {}
+  for (const all of [toy.budget, next.budget, soft.budget]) for (const k in all) budget[k] = Math.max(budget[k] ?? 0, all[k])
+  return { pictures, worst, over, card: toy.card, idle, door, budget }
 }
 
 const cache = `${process.env.HOME}/.cache/ms-playwright`
@@ -247,6 +252,10 @@ async function report(theme: string, drawn: Drawn) {
   writeFileSync(`${out}/sheet.png`, sheet(mine))
   writeFileSync(`${out}/switch.png`, sheet(drawn.door.map(bytes)))
 
+  // Over its budget the app draws none of a scene's particles, and says so nowhere.
+  for (const [name, part] of Object.entries(drawn.budget)) {
+    console.log(`${theme}: ${name} take ${Math.round(part * 100)}% of their cover${part > 0.9 ? ' TOO MUCH' : ''}`)
+  }
   const flash = `flashes ${drawn.worst} a second at the worst spot (3 is the limit), ${((drawn.over / (W * H)) * 100).toFixed(1)}% of the window over it`
   const { THEMES } = await import('../hooks/themes')
   const look = THEMES[theme]?.look

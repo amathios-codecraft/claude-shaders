@@ -13,8 +13,8 @@ export function player(program, { window: win, composer, width, height }) {
     }
     return s
   }
-  const link = (vertex, fragment, name) => {
-    const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vertex, name)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fragment, name)); gl.linkProgram(p)
+  const link = (vertex, fragment, name, isKept = false) => {
+    const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vertex, name)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fragment, name)); if (isKept) gl.transformFeedbackVaryings(p, ['gl_Position', 'gl_PointSize'], gl.INTERLEAVED_ATTRIBS); gl.linkProgram(p)
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`${name}: ${gl.getProgramInfoLog(p)}`)
     const uniforms = {}
     for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const u = gl.getActiveUniform(p, i); uniforms[u.name] = gl.getUniformLocation(p, u.name) }
@@ -40,7 +40,37 @@ export function player(program, { window: win, composer, width, height }) {
     buffers[p.name] = { front: target(w, h, o), back: target(w, h, o), drawn: false, o }
   }
   const picture = target(width, height, {})
-  const passes = program.passes.map(p => ({ ...p, made: link(p.vertex ?? FULL, p.fragment, p.name) }))
+  const passes = program.passes.map(p => ({ ...p, made: link(p.vertex ?? FULL, p.fragment, p.name), ...(p.vertex && { places: link(p.vertex, p.fragment, p.name, true) }) }))
+  /** How much of its budget each draw took at most: over 1 the app draws nothing of it. */
+  const budget = {}
+  const spots = gl.createBuffer()
+  // The app adds up the box of every point and line, seen or not, with a pixel or more around it.
+  const spend = (p, to, dt, values) => {
+    const o = p.options
+    const count = o.count * (o.instances ?? 1)
+    use(p.places, to, dt, values, 0)
+    gl.enable(gl.RASTERIZER_DISCARD)
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, spots); gl.bufferData(gl.TRANSFORM_FEEDBACK_BUFFER, count * 20, gl.STREAM_READ)
+    gl.beginTransformFeedback(gl.POINTS); gl.drawArraysInstanced(gl.POINTS, 0, o.count, o.instances ?? 1); gl.endTransformFeedback()
+    gl.disable(gl.RASTERIZER_DISCARD)
+    const at = new Float32Array(count * 5); gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER, 0, at); gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null)
+    const corners = o.draw === 'points' ? 1 : o.draw === 'lines' ? 2 : 0
+    if (corners === 0) throw new Error(`${p.name}: the preview can't count triangles`)
+    let sum = 0
+    for (let i = 0; i < count; i += corners) {
+      const [a, b] = [i * 5, (i + corners - 1) * 5]
+      if (at[a + 2] > at[a + 3] || at[b + 2] > at[b + 3]) continue
+      const pad = corners === 1 ? at[a + 4] / 2 + 1 : 1.5
+      const box = [to.w, to.h].map((size, k) => {
+        const [x, y] = [at[a + k] / at[a + 3] / 2, at[b + k] / at[b + 3] / 2]
+        return Math.max(Math.min(Math.max(x, y) + pad / size, 0.5) - Math.max(Math.min(x, y) - pad / size, -0.5), 0)
+      })
+      sum += corners === 1 ? box[0] * box[1] : Math.min(box[0] * box[1], 4 * (box[0] / to.h + box[1] / to.w))
+    }
+    const most = Math.min(8, (o.cover * 1.0625 * 1512 * 945) / (win[0] * win[1]))
+    budget[p.name] = Math.max(budget[p.name] ?? 0, sum / most)
+    return sum <= most
+  }
   const names = Object.keys(buffers)
   let [time, frame] = [0, 0]
 
@@ -77,8 +107,11 @@ export function player(program, { window: win, composer, width, height }) {
       } else {
         const o = p.options; const into = o.into ? buffers[o.into].front : picture
         if (into === picture && !wantPicture) continue
+        // Counted a few times a second: reading the places back is slow.
+        if (frame % 10 === 0) p.isOver = !spend(p, into, dt, values)
         use(p.made, into, dt, values, 0)
         if (o.clear) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT) }
+        if (p.isOver) continue
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, o.blend === 'add' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA)
         gl.drawArraysInstanced({ points: gl.POINTS, lines: gl.LINES, strip: gl.TRIANGLE_STRIP }[o.draw] ?? gl.TRIANGLES, 0, o.count, o.instances ?? 1)
         settle(into)
@@ -90,6 +123,7 @@ export function player(program, { window: win, composer, width, height }) {
   return {
     card: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '?',
     step,
+    budget,
     /** The picture now, top row first, red green blue, at `w` by `h`. */
     read(w = width, h = height) {
       let from = picture
