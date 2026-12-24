@@ -26,6 +26,7 @@ export const ink: Theme = {
   label: 'Ink',
   hint: 'pale ink swirling on black water',
   look,
+  still: STILL,
   draw: ({ Shader, Svg }, signals) => (
     <Shader module="./scene.ts" values={signals}>
       <Svg source={STILL} alt="Pale ink swirling on black water" />

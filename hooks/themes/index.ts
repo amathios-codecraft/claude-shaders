@@ -14,6 +14,8 @@ export type Theme = {
   hint: string
   /** The app's colors, glass and cues. Its scene is the theme's own name. */
   look: ThemeSetArgs
+  /** The still picture: what shows where the shader can't play, and its face in the picker. */
+  still: string
   draw: (elements: DesktopElements, signals: Signals) => Drawing
 }
 

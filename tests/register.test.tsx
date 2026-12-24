@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
-import type { On } from 'claude-code'
+import type { On, Register } from 'claude-code'
 
 import { STUMBLE } from '../hooks/mood'
 import { THEMES } from '../hooks/themes'
@@ -181,4 +181,117 @@ test('every theme draws its own shader over its own still', async ($, on) => {
     await ui.unmount()
   }
   expect(stills.size).toBe(Object.keys(THEMES).length)
+})
+
+/** The space above the input, over what the engine and other mods answer there. */
+const band = ($: Engine, props: object = {}) =>
+  $.ui.mount({
+    plugin: PLUGIN,
+    component: 'AbovePrompt',
+    requestId: 'band',
+    surface: 'desktop',
+    props: {
+      hasSurvey: false,
+      isCollapsed: false,
+      isWorking: false,
+      maxRows: 20,
+      bodyColumns: 100,
+      scroll: { offset: 0, bodyRows: 20 },
+      view: {},
+      ...props,
+    },
+  } as never)
+
+const emptyBand = (on: On) =>
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine</Text>
+  })
+
+test('/shader opens a picker above the input, and a click switches', async ($, on) => {
+  const { clock, themes } = engine(on)
+  emptyBand(on)
+  await start($)
+  const ui = await band($)
+  const pictures = async () => (await ui.findAll({ type: 'Svg' })).length
+  expect(await pictures()).toBe(0)
+
+  expect((await run($, '')).text).toBe(undefined)
+  await clock.settle()
+  expect(await pictures()).toBe(Object.keys(THEMES).length)
+  expect((await ui.find({ key: 'aurora' }))?.text).toMatch(/✓ Aurora/)
+
+  await ui.press({ key: 'abyss' })
+  await clock.settle()
+  expect(themes.at(-1)).toMatchObject({ backdrop: { scene: 'abyss' } })
+  expect((await ui.find({ key: 'abyss' }))?.text).toMatch(/✓ Abyss/)
+  await ui.press({ key: 'off' })
+  await clock.settle()
+  expect(themes.at(-1)).toBe('cleared')
+  expect((await ui.find({ key: 'off' }))?.text).toMatch(/✓ Off/)
+
+  await ui.press({ key: 'close' })
+  await clock.settle()
+  expect(await pictures()).toBe(0)
+  await ui.unmount()
+})
+
+test('the picker closes on a second /shader and on a message', async ($, on) => {
+  const { clock } = engine(on)
+  emptyBand(on)
+  await start($)
+  const ui = await band($)
+  const isOpen = async () => (await ui.find({ key: 'close' })) !== undefined
+  await run($, '')
+  await clock.settle()
+  expect(await isOpen()).toBe(true)
+  await run($, '')
+  await clock.settle()
+  expect(await isOpen()).toBe(false)
+  // With the background off, nothing else asks for the redraw.
+  await run($, 'off')
+  await run($, '')
+  await clock.settle()
+  expect(await isOpen()).toBe(true)
+  await $.turn.start({ text: 'hello', ...TURN })
+  await clock.settle()
+  expect(await isOpen()).toBe(false)
+  await ui.unmount()
+})
+
+for (const props of [{ isCollapsed: true }, { hasSurvey: true }]) {
+  test(`/shader lists the themes when the picker can't be seen: ${Object.keys(props)}`, async ($, on) => {
+    const { clock } = engine(on)
+    emptyBand(on)
+    await start($)
+    const ui = await band($, props)
+    expect((await run($, '')).text).toMatch(/▸ aurora/)
+    await clock.settle()
+    expect(await ui.find({ key: 'close' })).toBe(undefined)
+    await ui.unmount()
+  })
+}
+
+const neighbour: Register = on => {
+  on('ui.render', { component: 'AbovePrompt' }, ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text key="story">a cartoon</Text>
+  })
+}
+
+test("the picker shares the space with another mod's row", { plugins: [{ name: 'neighbour', register: neighbour }] }, async ($, on) => {
+  const { clock } = engine(on)
+  emptyBand(on)
+  await start($)
+  const ui = await band($)
+  await run($, '')
+  await clock.settle()
+  const texts = async () => (await ui.findAll({ type: 'Text' })).map(found => found.text)
+  expect(await texts()).toContain('a cartoon')
+  expect(await ui.find({ key: 'ink' })).toBeDefined()
+  await ui.press({ key: 'close' })
+  await clock.settle()
+  expect(await texts()).toContain('a cartoon')
+  expect(await ui.find({ key: 'ink' })).toBe(undefined)
+  await ui.unmount()
 })

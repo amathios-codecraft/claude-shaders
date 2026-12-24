@@ -26,6 +26,7 @@ export const hearth: Theme = {
   label: 'Hearth',
   hint: 'embers and slow fire in a dark room',
   look,
+  still: STILL,
   draw: ({ Shader, Svg }, signals) => (
     <Shader module="./scene.ts" values={signals}>
       <Svg source={STILL} alt="Embers glowing in a dark room" />

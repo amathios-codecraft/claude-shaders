@@ -26,6 +26,7 @@ export const aurora: Theme = {
   label: 'Aurora',
   hint: 'northern lights over a dark ridge',
   look,
+  still: STILL,
   draw: ({ Shader, Svg }, signals) => (
     <Shader module="./scene.ts" values={signals}>
       <Svg source={STILL} alt="Northern lights over a dark ridge" />

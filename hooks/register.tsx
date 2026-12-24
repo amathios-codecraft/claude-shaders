@@ -1,6 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { type Host, Mood } from './mood'
+import { picker } from './picker'
 import { chosen, findTheme, menu, nextTheme, type Pick, THEMES } from './themes'
 
 const COMMAND = 'shader'
@@ -36,6 +37,9 @@ export const register: Register = (on, options) => {
   // Both are wired once the session starts, when there is a clock and a screen.
   const host: Host = { after: () => {}, changed: () => {} }
   const mood = new Mood(host)
+  // The row above the input: whether /shader opened it, and whether it would be seen.
+  let isPicking = false
+  let isPickerSeen = false
 
   on('session.start', async ($, e, next) => {
     host.after = (ms, fn) => void $.clock.after(ms, fn)
@@ -55,7 +59,13 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: COMMAND }, async ($, e) => {
     const want = e.args.trim().toLowerCase()
-    if (want === '') return { text: menu(shown.theme) }
+    if (want === '') {
+      if (!isPickerSeen) return { text: menu(shown.theme) }
+      isPicking = !isPicking
+      $.ui.invalidate('ui.render')
+      // Typed on a phone, the row opens on the desktop: say it there too.
+      return e.origin.kind === 'bridge' ? { text: menu(shown.theme) } : {}
+    }
 
     // Bare "on" goes back to the settings' theme, or the first one if that is off.
     const fallback = chosen(undefined, configured)
@@ -79,8 +89,14 @@ export const register: Register = (on, options) => {
   // --- What Claude is doing ------------------------------------------------
 
   on('turn.start', ($, e, next) => {
-    if (e.agentId === undefined) mood.turnStarted()
-    else mood.agentStarted(e.agentId)
+    if (e.agentId === undefined) {
+      mood.turnStarted()
+      // A message sent is a theme settled on.
+      if (isPicking) {
+        isPicking = false
+        $.ui.invalidate('ui.render')
+      }
+    } else mood.agentStarted(e.agentId)
     return next(e)
   })
 
@@ -140,5 +156,16 @@ export const register: Register = (on, options) => {
         {shown.theme === 'off' ? 'Show the living background' : 'Next background'} <Text dimColor>{THEMES[name]?.label}</Text>
       </Button>
     )
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, ($, e, next) => {
+    if (e.surface !== 'desktop') return next(e)
+    isPickerSeen = !e.props.hasSurvey && !e.props.isCollapsed
+    if (!isPicking || !isPickerSeen) return next(e)
+    const close = () => {
+      isPicking = false
+      $.ui.invalidate('ui.render')
+    }
+    return picker($.ui.resolve(e), shown.theme, name => choose($, shown, name), close)
   })
 }

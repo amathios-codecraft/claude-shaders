@@ -26,6 +26,7 @@ export const abyss: Theme = {
   label: 'Abyss',
   hint: 'the deep sea and what glows in it',
   look,
+  still: STILL,
   draw: ({ Shader, Svg }, signals) => (
     <Shader module="./scene.ts" values={signals}>
       <Svg source={STILL} alt="Faint light falling into a deep sea" />

@@ -26,6 +26,7 @@ export const horizon: Theme = {
   label: 'Event Horizon',
   hint: 'a black hole, its disk and the stars it bends',
   look,
+  still: STILL,
   draw: ({ Shader, Svg }, signals) => (
     <Shader module="./scene.ts" values={signals}>
       <Svg source={STILL} alt="A black hole with a bright disk" />
