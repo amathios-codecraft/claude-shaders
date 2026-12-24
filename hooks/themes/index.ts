@@ -4,18 +4,25 @@ import type { Signals } from '../mood'
 import type { DesktopElements, Drawing } from './elements'
 import { abyss } from './abyss'
 import { aurora } from './aurora'
+import { bioluminescence } from './bioluminescence'
+import { bubbles } from './bubbles'
 import { caustics } from './caustics'
 import { clouds } from './clouds'
 import { contours } from './contours'
+import { embers } from './embers'
 import { ferrofluid } from './ferrofluid'
 import { flame } from './flame'
+import { galaxies } from './galaxies'
 import { glass } from './glass'
 import { glyphs } from './glyphs'
 import { hexes } from './hexes'
 import { horizon } from './horizon'
 import { lightning } from './lightning'
+import { murmuration } from './murmuration'
 import { oilslick } from './oilslick'
+import { sand } from './sand'
 import { smoke } from './smoke'
+import { wind } from './wind'
 
 export type Theme = {
   label: string
@@ -45,6 +52,13 @@ export const THEMES: Readonly<Record<string, Theme>> = {
   clouds,
   glyphs,
   lightning,
+  sand,
+  embers,
+  wind,
+  bubbles,
+  bioluminescence,
+  murmuration,
+  galaxies,
 }
 
 /** Themes that go by another name now. A choice saved under the old one still holds. */

@@ -12,7 +12,8 @@
       "options": [
         "aurora", "hexes", "abyss", "horizon", "flame", "glass",
         "smoke", "contours", "caustics", "oilslick", "ferrofluid", "clouds",
-        "glyphs", "lightning", "off"
+        "glyphs", "lightning", "sand", "embers", "wind", "bubbles",
+        "bioluminescence", "murmuration", "galaxies", "off"
       ]
     }
   }
