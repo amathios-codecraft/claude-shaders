@@ -72,7 +72,7 @@ const hash = (p: vec2) => fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 
 /** Random dots, drawn once: reading between them is far cheaper than hashing each time. */
 const DOTS = 256
-const dots = buffer({ size: [DOTS, DOTS], float: 16, wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
+const dots = buffer({ size: [DOTS, DOTS], wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
 
 const noise = (p: vec2) => {
   const f = vec2(fract(p))
@@ -255,7 +255,7 @@ const speed: Buffer = buffer({ scale: 0.135, float: 16 }, p => {
 })
 
 /** What the fluid carries: how much, that times its tint, that times its heat, and 1 once it has run. */
-const matter: Buffer = buffer({ scale: 0.4, float: 16, filter: 'mipmap' }, p => {
+const matter: Buffer = buffer({ scale: 0.25, float: 16, filter: 'mipmap' }, p => {
   const step0 = tick()
   if (matter.at(p.cell).w < 0.5) {
     // It never starts empty.
@@ -297,7 +297,7 @@ const ground = (uv: vec2, low: vec3, high: vec3, glow: vec3) => {
 // Eternal Flow's Murmuration: thousands of small birds against the last light, tracing
 // the folds of the air like starlings.
 const carry = (uv: vec2) => speed.sample(uv).xy
-const lure = (uv: vec2) => matter.sample(uv, 2).x
+const lure = (uv: vec2) => matter.sample(uv, 1.3).x
 
 // --- Grains ----------------------------------------------------------------
 // Small things the fluid carries. Each scene says how fast, in `carry`, and
@@ -355,7 +355,7 @@ const birds = shapes({ count: 1, instances: 5776, cover: 2.6, draw: 'points' }, 
   const g = grain(i)
   const go = carry(g.xy)
   const wide = 19 * (0.65 + 0.7 * luck(i, 2)) / px
-  const strength = smoothstep(0.02, 0.2, matter.sample(g.xy, 1.2).x) * alive(g, 1, 1.5) * shows(g.xy)
+  const strength = smoothstep(0.02, 0.2, matter.sample(g.xy, 0.5).x) * alive(g, 1, 1.5) * shows(g.xy)
   return { hide: strength < 0.01, at: vec2(g.xy * 2 - 1), size: wide, a: vec4(strength, atan(go.y, go.x + 0.00001), sin(time * (6 + 5 * luck(i, 1)) + luck(i, 3) * 40), min(wide, 64)) }
 }, s => {
   const turned = vec2(cos(s.a.y), sin(s.a.y))

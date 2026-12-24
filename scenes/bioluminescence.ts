@@ -1,10 +1,11 @@
 // parts: mood, noise, door, fluid, grains
 // passes: trail, wakes, soft, view
 // crowd: 144
+// fine: 0.25
 // Eternal Flow's Bioluminescence: plankton in a night sea, dark until the water around it
 // is stirred, so whatever passes leaves a glowing wake.
 const carry = (uv: vec2) => speed.sample(uv).xy
-const lure = (uv: vec2) => matter.sample(uv, 2).x
+const lure = (uv: vec2) => matter.sample(uv, 1.3).x
 
 // here: grains
 

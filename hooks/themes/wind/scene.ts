@@ -72,7 +72,7 @@ const hash = (p: vec2) => fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 
 /** Random dots, drawn once: reading between them is far cheaper than hashing each time. */
 const DOTS = 256
-const dots = buffer({ size: [DOTS, DOTS], float: 16, wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
+const dots = buffer({ size: [DOTS, DOTS], wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
 
 const noise = (p: vec2) => {
   const f = vec2(fract(p))
@@ -255,7 +255,7 @@ const speed: Buffer = buffer({ scale: 0.135, float: 16 }, p => {
 })
 
 /** What the fluid carries: how much, that times its tint, that times its heat, and 1 once it has run. */
-const matter: Buffer = buffer({ scale: 0.4, float: 16, filter: 'mipmap' }, p => {
+const matter: Buffer = buffer({ scale: 0.25, float: 16, filter: 'mipmap' }, p => {
   const step0 = tick()
   if (matter.at(p.cell).w < 0.5) {
     // It never starts empty.
@@ -297,7 +297,7 @@ const ground = (uv: vec2, low: vec3, high: vec3, glow: vec3) => {
 // Eternal Flow's Wind: every grain draws its last step into a picture that slowly fades,
 // so moving air leaves silky strokes.
 const carry = (uv: vec2) => speed.sample(uv).xy
-const lure = (uv: vec2) => matter.sample(uv, 2).x
+const lure = (uv: vec2) => matter.sample(uv, 1.3).x
 
 // --- Grains ----------------------------------------------------------------
 // Small things the fluid carries. Each scene says how fast, in `carry`, and
@@ -341,7 +341,7 @@ const trail: Buffer = buffer({ scale: 1, float: 16 }, p => vec4(trail.sample(p.u
 const strokes = shapes({ count: 2, instances: 25600, cover: 0.5, draw: 'lines', into: trail, blend: 'add' }, (end: number, i: number) => {
   const g = grain(i)
   const fast = length(carry(g.xy))
-  const strength = smoothstep(0.01, 0.16, fast) * alive(g, 1, 2) * (0.4 + 0.6 * smoothstep(0, 0.5, matter.sample(g.xy, 2).x)) * 0.2
+  const strength = smoothstep(0.01, 0.16, fast) * alive(g, 1, 2) * (0.4 + 0.6 * smoothstep(0, 0.5, matter.sample(g.xy, 1.3).x)) * 0.2
   return { hide: strength < 0.0005, at: vec2((end > 0.5 ? g.xy : wake(g)) * 2 - 1), a: vec4(mix(vec3(0.31, 0.44, 0.82), vec3(0.89, 0.93, 1), smoothstep(0.08, 0.42, fast)) * strength, 0) }
 }, s => vec4(s.a.xyz, 0))
 

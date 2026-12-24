@@ -72,7 +72,7 @@ const hash = (p: vec2) => fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 
 /** Random dots, drawn once: reading between them is far cheaper than hashing each time. */
 const DOTS = 256
-const dots = buffer({ size: [DOTS, DOTS], float: 16, wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
+const dots = buffer({ size: [DOTS, DOTS], wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
 
 const noise = (p: vec2) => {
   const f = vec2(fract(p))
@@ -295,7 +295,9 @@ const ground = (uv: vec2, low: vec3, high: vec3, glow: vec3) => {
 }
 
 // Eternal Flow's Liquid Glass: matter as a thick, glossy, colored glass.
-const body0 = (uv: vec2) => smooth(uv, 2, 1.1)
+/** How thick the glass is, smoothed once here, as every pixel reads it five times. */
+const high = buffer({ scale: 0.4, float: 16 }, p => vec4(smooth(p.uv, 2, 1.1), 0, 0, 1))
+const body0 = (uv: vec2) => high.sample(uv).x
 /** The room it mirrors: dark, with one big lamp and a strip. */
 const room = (r: vec3) => {
   const sky = mix(vec3(0.012, 0.016, 0.03), vec3(0.2, 0.25, 0.36), smoothstep(-0.3, 0.9, r.y))
@@ -303,10 +305,13 @@ const room = (r: vec3) => {
   const strip = smoothstep(0.96, 0.99, dot(r, vec3(0.55, -0.2, 0.811)))
   return vec3(sky + lamp * 0.75 + vec3(0.7, 0.8, 1) * strip * 0.35)
 }
-const behind = (uv: vec2) => {
+/** What is behind it, soft enough to draw small: the view reads it four times. */
+const wall = buffer({ scale: 0.25, float: 16 }, p => {
+  const uv = p.uv
   const band = bump(uv.y - 0.5 - 0.14 * sin(uv.x * 3 + time * 0.05), 0.26)
-  return vec3(ground(uv, vec3(0.006, 0.01, 0.022), vec3(0.012, 0.022, 0.05), vec3(0.05, 0.05, 0.16)) + vec3(0.02, 0.09, 0.1) * band * noise(vec2(uv.x * 5 + time * 0.03, uv.y * 1.2)))
-}
+  return vec4(ground(uv, vec3(0.006, 0.01, 0.022), vec3(0.012, 0.022, 0.05), vec3(0.05, 0.05, 0.16)) + vec3(0.02, 0.09, 0.1) * band * noise(vec2(uv.x * 5 + time * 0.03, uv.y * 1.2)), 1)
+})
+const behind = (uv: vec2) => wall.sample(uv).xyz
 
 const view = picture(p => {
   const m = mood.at(vec2(0))
@@ -338,4 +343,4 @@ const view = picture(p => {
   return shown(vec3(mix(ground0, glass, mask) + tint * halo * (0.07 + 0.2 * swell)), p.uv, p.pixel)
 })
 
-export default shader({ fps: 30, passes: [mood, flow, marks, dots, stirs, curl, push, gather, press, speed, matter, view] })
+export default shader({ fps: 30, passes: [mood, flow, marks, dots, stirs, curl, push, gather, press, speed, matter, high, wall, view] })

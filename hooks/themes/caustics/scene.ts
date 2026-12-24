@@ -1,5 +1,5 @@
 // Written by scripts/scenes.ts from scenes/caustics.ts. Change that, then run `bun run scenes`.
-import { abs, buffer, clamp, composer, cos, dot, dt, exp, floor, fract, length, log, max, min, mix, mod, picture, range, shader, sin, size, smoothstep, step, time, turn, values, vec2, vec3, vec4 } from 'claude-code/shader'
+import { abs, buffer, clamp, composer, cos, dot, dt, exp, floor, fract, length, log, max, min, mix, mod, picture, range, shader, sin, size, smoothstep, sqrt, step, time, turn, values, vec2, vec3, vec4 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
 
 // What each number means: ../../mood.ts.
@@ -72,7 +72,7 @@ const hash = (p: vec2) => fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 
 /** Random dots, drawn once: reading between them is far cheaper than hashing each time. */
 const DOTS = 256
-const dots = buffer({ size: [DOTS, DOTS], float: 16, wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
+const dots = buffer({ size: [DOTS, DOTS], wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
 
 const noise = (p: vec2) => {
   const f = vec2(fract(p))
@@ -298,7 +298,7 @@ const ground = (uv: vec2, low: vec3, high: vec3, glow: vec3) => {
 /** How many cells the web is before it repeats. */
 const CELLS = 8
 /** How far each spot is from the border of its cell, on a sheet that repeats: the cells' hearts drift. */
-const webs = buffer({ size: [384, 384], float: 16, wrap: 'repeat' }, p => {
+const webs = buffer({ size: [256, 256], wrap: 'repeat' }, p => {
   const at = vec2(p.uv * CELLS)
   const t = time * 0.35 + flow.at(vec2(0)).x * 1.6
   const id = vec2(floor(at))
@@ -314,10 +314,15 @@ const webs = buffer({ size: [384, 384], float: 16, wrap: 'repeat' }, p => {
       near = min(near, d)
     }
   }
-  return vec4(next - near, 0, 0, 1)
+  // In the 8 bits of a cheap layer, finest where the web is brightest.
+  return vec4(sqrt(clamp(next - near, 0, 1)), 0, 0, 1)
 })
 /** A bright web along those borders. */
-const web = (at: vec2) => webs.sample(vec2(at / CELLS)).x
+const web = (at: vec2) => squared(webs.sample(vec2(at / CELLS)).x)
+
+/** How much matter there is, smoothed once here, as every pixel reads it five times. */
+const high = buffer({ scale: 0.3, float: 16 }, p => vec4(smooth(p.uv, 2, 1.2), 0, 0, 1))
+const deep = (uv: vec2) => high.sample(uv).x
 
 const view = picture(p => {
   const m = mood.at(vec2(0))
@@ -325,8 +330,8 @@ const view = picture(p => {
   const breath = breathing(m.w)
   const uv = p.uv
   const e = vec2(0.0075 / aspect(), 0.0075)
-  const h = smooth(uv, 2, 1.2)
-  const lean = vec2(smooth(vec2(uv.x + e.x, uv.y), 2, 1.2) - smooth(vec2(uv.x - e.x, uv.y), 2, 1.2), smooth(vec2(uv.x, uv.y + e.y), 2, 1.2) - smooth(vec2(uv.x, uv.y - e.y), 2, 1.2))
+  const h = deep(uv)
+  const lean = vec2(deep(vec2(uv.x + e.x, uv.y)) - deep(vec2(uv.x - e.x, uv.y)), deep(vec2(uv.x, uv.y + e.y)) - deep(vec2(uv.x, uv.y - e.y)))
   const water = smoothstep(0.03, 0.4, h)
   const at = vec2(uv.x * aspect(), uv.y)
   const c1 = exp(-web(vec2(at * 6 + lean * 5)) * 10)
@@ -338,4 +343,4 @@ const view = picture(p => {
   return shown(vec3(mix(back, back * 0.6 + sea * 0.17, water * 0.8) + sun * light * (0.34 + 0.25 * swell) * breath), p.uv, p.pixel)
 })
 
-export default shader({ fps: 30, passes: [mood, flow, marks, dots, stirs, curl, push, gather, press, speed, matter, webs, view] })
+export default shader({ fps: 30, passes: [mood, flow, marks, dots, stirs, curl, push, gather, press, speed, matter, webs, high, view] })

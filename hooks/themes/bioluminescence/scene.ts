@@ -72,7 +72,7 @@ const hash = (p: vec2) => fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 
 /** Random dots, drawn once: reading between them is far cheaper than hashing each time. */
 const DOTS = 256
-const dots = buffer({ size: [DOTS, DOTS], float: 16, wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
+const dots = buffer({ size: [DOTS, DOTS], wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
 
 const noise = (p: vec2) => {
   const f = vec2(fract(p))
@@ -255,7 +255,7 @@ const speed: Buffer = buffer({ scale: 0.135, float: 16 }, p => {
 })
 
 /** What the fluid carries: how much, that times its tint, that times its heat, and 1 once it has run. */
-const matter: Buffer = buffer({ scale: 0.4, float: 16, filter: 'mipmap' }, p => {
+const matter: Buffer = buffer({ scale: 0.25, float: 16, filter: 'mipmap' }, p => {
   const step0 = tick()
   if (matter.at(p.cell).w < 0.5) {
     // It never starts empty.
@@ -297,7 +297,7 @@ const ground = (uv: vec2, low: vec3, high: vec3, glow: vec3) => {
 // Eternal Flow's Bioluminescence: plankton in a night sea, dark until the water around it
 // is stirred, so whatever passes leaves a glowing wake.
 const carry = (uv: vec2) => speed.sample(uv).xy
-const lure = (uv: vec2) => matter.sample(uv, 2).x
+const lure = (uv: vec2) => matter.sample(uv, 1.3).x
 
 // --- Grains ----------------------------------------------------------------
 // Small things the fluid carries. Each scene says how fast, in `carry`, and

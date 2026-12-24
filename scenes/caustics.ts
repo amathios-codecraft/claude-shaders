@@ -1,10 +1,10 @@
 // parts: mood, noise, door, fluid
-// passes: webs, view
+// passes: webs, high, view
 // Eternal Flow's Caustics: down into clear water, where matter bends the sunlight into webs.
 /** How many cells the web is before it repeats. */
 const CELLS = 8
 /** How far each spot is from the border of its cell, on a sheet that repeats: the cells' hearts drift. */
-const webs = buffer({ size: [384, 384], float: 16, wrap: 'repeat' }, p => {
+const webs = buffer({ size: [256, 256], wrap: 'repeat' }, p => {
   const at = vec2(p.uv * CELLS)
   const t = time * 0.35 + flow.at(vec2(0)).x * 1.6
   const id = vec2(floor(at))
@@ -20,10 +20,15 @@ const webs = buffer({ size: [384, 384], float: 16, wrap: 'repeat' }, p => {
       near = min(near, d)
     }
   }
-  return vec4(next - near, 0, 0, 1)
+  // In the 8 bits of a cheap layer, finest where the web is brightest.
+  return vec4(sqrt(clamp(next - near, 0, 1)), 0, 0, 1)
 })
 /** A bright web along those borders. */
-const web = (at: vec2) => webs.sample(vec2(at / CELLS)).x
+const web = (at: vec2) => squared(webs.sample(vec2(at / CELLS)).x)
+
+/** How much matter there is, smoothed once here, as every pixel reads it five times. */
+const high = buffer({ scale: 0.3, float: 16 }, p => vec4(smooth(p.uv, 2, 1.2), 0, 0, 1))
+const deep = (uv: vec2) => high.sample(uv).x
 
 const view = picture(p => {
   const m = mood.at(vec2(0))
@@ -31,8 +36,8 @@ const view = picture(p => {
   const breath = breathing(m.w)
   const uv = p.uv
   const e = vec2(0.0075 / aspect(), 0.0075)
-  const h = smooth(uv, 2, 1.2)
-  const lean = vec2(smooth(vec2(uv.x + e.x, uv.y), 2, 1.2) - smooth(vec2(uv.x - e.x, uv.y), 2, 1.2), smooth(vec2(uv.x, uv.y + e.y), 2, 1.2) - smooth(vec2(uv.x, uv.y - e.y), 2, 1.2))
+  const h = deep(uv)
+  const lean = vec2(deep(vec2(uv.x + e.x, uv.y)) - deep(vec2(uv.x - e.x, uv.y)), deep(vec2(uv.x, uv.y + e.y)) - deep(vec2(uv.x, uv.y - e.y)))
   const water = smoothstep(0.03, 0.4, h)
   const at = vec2(uv.x * aspect(), uv.y)
   const c1 = exp(-web(vec2(at * 6 + lean * 5)) * 10)

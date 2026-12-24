@@ -1,10 +1,11 @@
 // parts: mood, noise, door, fluid, grains
 // passes: view, birds
 // crowd: 76
+// fine: 0.25
 // Eternal Flow's Murmuration: thousands of small birds against the last light, tracing
 // the folds of the air like starlings.
 const carry = (uv: vec2) => speed.sample(uv).xy
-const lure = (uv: vec2) => matter.sample(uv, 2).x
+const lure = (uv: vec2) => matter.sample(uv, 1.3).x
 
 // here: grains
 
@@ -26,7 +27,7 @@ const birds = shapes({ count: 1, instances: 5776, cover: 2.6, draw: 'points' }, 
   const g = grain(i)
   const go = carry(g.xy)
   const wide = 19 * (0.65 + 0.7 * luck(i, 2)) / px
-  const strength = smoothstep(0.02, 0.2, matter.sample(g.xy, 1.2).x) * alive(g, 1, 1.5) * shows(g.xy)
+  const strength = smoothstep(0.02, 0.2, matter.sample(g.xy, 0.5).x) * alive(g, 1, 1.5) * shows(g.xy)
   return { hide: strength < 0.01, at: vec2(g.xy * 2 - 1), size: wide, a: vec4(strength, atan(go.y, go.x + 0.00001), sin(time * (6 + 5 * luck(i, 1)) + luck(i, 3) * 40), min(wide, 64)) }
 }, s => {
   const turned = vec2(cos(s.a.y), sin(s.a.y))

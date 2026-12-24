@@ -72,7 +72,7 @@ const hash = (p: vec2) => fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 
 /** Random dots, drawn once: reading between them is far cheaper than hashing each time. */
 const DOTS = 256
-const dots = buffer({ size: [DOTS, DOTS], float: 16, wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
+const dots = buffer({ size: [DOTS, DOTS], wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
 
 const noise = (p: vec2) => {
   const f = vec2(fract(p))
@@ -255,7 +255,7 @@ const speed: Buffer = buffer({ scale: 0.135, float: 16 }, p => {
 })
 
 /** What the fluid carries: how much, that times its tint, that times its heat, and 1 once it has run. */
-const matter: Buffer = buffer({ scale: 0.4, float: 16, filter: 'mipmap' }, p => {
+const matter: Buffer = buffer({ scale: 0.25, float: 16, filter: 'mipmap' }, p => {
   const step0 = tick()
   if (matter.at(p.cell).w < 0.5) {
     // It never starts empty.
@@ -296,7 +296,7 @@ const ground = (uv: vec2, low: vec3, high: vec3, glow: vec3) => {
 
 // Eternal Flow's Bubbles: soap bubbles that swell when they are born and pop at the end.
 const carry = (uv: vec2) => speed.sample(uv).xy
-const lure = (uv: vec2) => matter.sample(uv, 2).x
+const lure = (uv: vec2) => matter.sample(uv, 1.3).x
 
 // --- Grains ----------------------------------------------------------------
 // Small things the fluid carries. Each scene says how fast, in `carry`, and
@@ -342,7 +342,7 @@ const view = picture(p => {
   const breath = breathing(m.w)
   const uv = p.uv
   const back = ground(uv, vec3(0.008, 0.012, 0.028), vec3(0.02, 0.034, 0.078), vec3(0.06, 0.1, 0.24))
-  return shown(toned(vec3(back + vec3(0.29, 0.48, 0.84) * much(uv, 2.5, 0.9) * (0.1 + 0.12 * swell) * breath), m), p.uv, p.pixel)
+  return shown(toned(vec3(back + vec3(0.29, 0.48, 0.84) * much(uv, 1.8, 0.9) * (0.1 + 0.12 * swell) * breath), m), p.uv, p.pixel)
 })
 
 const soap = shapes({ count: 1, instances: 900, cover: 0.6, draw: 'points' }, (_: number, i: number) => {
@@ -350,7 +350,7 @@ const soap = shapes({ count: 1, instances: 900, cover: 0.6, draw: 'points' }, (_
   const seed = luck(i, 1)
   const pop = 1 - smoothstep(g.w - 0.7, g.w, g.z)
   const wide = (10 + 34 * seed * seed) * smoothstep(0, 1.2, g.z) * (1.25 - 0.25 * pop) / px
-  const strength = smoothstep(0.02, 0.35, matter.sample(g.xy, 2).x) * pop * breathing(mood.at(vec2(0)).w) * shows(g.xy)
+  const strength = smoothstep(0.02, 0.35, matter.sample(g.xy, 1.3).x) * pop * breathing(mood.at(vec2(0)).w) * shows(g.xy)
   return { hide: strength < 0.01, at: vec2(g.xy * 2 - 1), size: wide, a: vec4(strength, luck(i, 2), clamp(wide, 1, 64), 0) }
 }, s => {
   const q = vec2((s.coord - 0.5) * 2)

@@ -1,7 +1,17 @@
 // parts: mood, noise, door
-// passes: view
+// passes: wide, view
 // Fire standing on the bottom edge of the window, with nothing under it.
+/** What is soft: how tall each sheet of flame stands along the edge, and the smoke. Coarse, so the view need not work them out. */
+const wide = buffer({ scale: 0.2, float: 16 }, p => {
+  const x = p.uv.x * aspect()
+  const y = p.uv.y
+  const drift = time * 0.035 + flow.at(vec2(0)).x
+  const sheet = (i: number) => 0.42 + 1.05 * noise(vec2(x * (2.1 + (2 - i) * 0.7) + i * 9.3, drift * 2.2 + i * 4))
+  return vec4(sheet(0), sheet(1), sheet(2), 0.6 * noise(vec2(x * 1.9 + drift, y * 2.2 - time * 0.1)) + 0.4 * noise(vec2(x * 4.7, y * 4.4 - time * 0.17)))
+})
+
 const view = picture(p => {
+  const soft = wide.sample(p.uv)
   const m = mood.at(vec2(0))
   const f = flow.at(vec2(0))
   const k = marks.at(vec2(0))
@@ -47,7 +57,7 @@ const view = picture(p => {
   let glow = vec3(0)
   for (const i of range(3)) {
     const far = 2 - i
-    const crowd = 0.42 + 1.05 * noise(vec2(x * (2.1 + far * 0.7) + i * 9.3, drift * 2.2 + i * 4))
+    const crowd = i < 0.5 ? soft.x : i < 1.5 ? soft.y : soft.z
     const height = (tall * crowd * (1 + far * 0.34) + leap) * (1 - 0.45 * red)
     // The higher it gets, the more it sways and the narrower it is.
     const up = y / max(height, 0.02)
@@ -66,7 +76,7 @@ const view = picture(p => {
   c = vec3(c + glow * (0.72 + 0.3 * energy + 0.15 * m.w + 0.25 * v.done - 0.15 * red) * breath)
 
   // Trouble: smoke rolls up over it.
-  const smoke = smoothstep(0.34, 0.8, 0.6 * noise(vec2(x * 1.9 + drift, y * 2.2 - time * 0.1)) + 0.4 * noise(vec2(x * 4.7, y * 4.4 - time * 0.17)))
+  const smoke = smoothstep(0.34, 0.8, soft.w)
   c = vec3(mix(c, vec3(0.13, 0.06, 0.065) * exp(-y * 0.9), smoke * red * 0.6))
 
   // Sparks drift up, more of them while it writes.

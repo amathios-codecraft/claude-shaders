@@ -72,7 +72,7 @@ const hash = (p: vec2) => fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 
 /** Random dots, drawn once: reading between them is far cheaper than hashing each time. */
 const DOTS = 256
-const dots = buffer({ size: [DOTS, DOTS], float: 16, wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
+const dots = buffer({ size: [DOTS, DOTS], wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
 
 const noise = (p: vec2) => {
   const f = vec2(fract(p))
@@ -297,7 +297,9 @@ const ground = (uv: vec2, low: vec3, high: vec3, glow: vec3) => {
 // Eternal Flow's Ferrofluid: a black magnetic liquid that stands up in spikes where it is
 // thick. In a dark room here, where it catches the light.
 const CELL = 34
-const deep = (uv: vec2) => smooth(uv, 1.6, 1.25)
+/** How deep the liquid is, smoothed once here, as every pixel reads it six times. */
+const high = buffer({ scale: 0.4, float: 16 }, p => vec4(smooth(p.uv, 1.6, 1.25), 0, 0, 1))
+const deep = (uv: vec2) => high.sample(uv).x
 
 /** Spikes on a hex grid, from three waves: how high, and which way they lean. */
 const spikes = (at: vec2) => {
@@ -338,4 +340,4 @@ const view = picture(p => {
   return shown(vec3(mix(floor0 * (1 - 0.55 * shade), liquid * breath, smoothstep(0.1, 0.18, h))), p.uv, p.pixel)
 })
 
-export default shader({ fps: 30, passes: [mood, flow, marks, dots, stirs, curl, push, gather, press, speed, matter, view] })
+export default shader({ fps: 30, passes: [mood, flow, marks, dots, stirs, curl, push, gather, press, speed, matter, high, view] })

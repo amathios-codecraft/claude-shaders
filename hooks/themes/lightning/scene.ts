@@ -72,7 +72,7 @@ const hash = (p: vec2) => fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 
 /** Random dots, drawn once: reading between them is far cheaper than hashing each time. */
 const DOTS = 256
-const dots = buffer({ size: [DOTS, DOTS], float: 16, wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
+const dots = buffer({ size: [DOTS, DOTS], wrap: 'repeat', once: true }, p => vec4(hash(p.cell), hash(vec2(p.cell + 31)), 0, 1))
 
 const noise = (p: vec2) => {
   const f = vec2(fract(p))
@@ -319,11 +319,11 @@ const pair = (p: vec2, z: number) => {
 /** Smooth hills whose shore, where they cross 0, is as jagged as a bolt. */
 const hills = (at: vec2, scale: number, t: number) =>
   pair(vec2(at * scale + pair(vec2(at * scale * 3), t * 1.7) * 0.3 + pair(vec2(at * scale * 7), t * 2.3) * 0.13), t).x
-/** Coarse, as they are smooth: the light below draws their shores sharp. */
+/** Coarse, as they are smooth: the light below draws their shores sharp. And how cloudy it is there. */
 const veins = buffer({ scale: 0.24, float: 16 }, p => {
   const at = vec2(p.uv.x * aspect(), p.uv.y)
   const t = time * 0.08
-  return vec4(hills(at, 5, t), hills(vec2(at + 3.7), 10, t * 1.3), 0, 1)
+  return vec4(hills(at, 5, t), hills(vec2(at + 3.7), 10, t * 1.3), smooth(p.uv, 2, 0.8), 1)
 })
 
 /** Where strikes are: how charged the matter is, how lit, and the front that creeps out. */
@@ -347,18 +347,20 @@ const strikes = buffer({ scale: 0.14, float: 16 }, p => {
 })
 
 /** The bolts, and the matter they light. */
-const light = buffer({ scale: 1, float: 16, filter: 'mipmap' }, p => {
+const bolts = (uv: vec2) => {
   const m = mood.at(vec2(0))
-  const s = strikes.sample(p.uv)
+  const s = strikes.sample(uv)
   const glow = toned(mix(vec3(0.48, 0.42, 1), vec3(0.3, 0.5, 1), m.x * 0.6), m)
   const power = s.x * (s.y + s.z * 1.1 + 0.06)
-  const v0 = veins.sample(p.uv)
+  const v0 = veins.sample(uv)
   const trunk = bump(v0.x * size.y / 10.5, 1.35)
   const twig = bump(v0.y * size.y / 21, 0.95) * 0.7
   const bolt = max(trunk, twig) * power
   const white = mix(toned(vec3(0.95, 0.94, 1), m), glow, 0.25)
-  return vec4(glow * s.x * (s.y * 0.07 + s.z * 0.05) + white * bolt * 1.5 + glow * bolt, 1)
-})
+  return vec3(glow * s.x * (s.y * 0.07 + s.z * 0.05) + white * bolt * 1.5 + glow * bolt)
+}
+/** A smaller copy, only for the haze: the view draws them itself, as sharp as the screen. */
+const light = buffer({ scale: 0.5, float: 16, filter: 'mipmap' }, p => vec4(bolts(p.uv), 1))
 
 const view = picture(p => {
   const m = mood.at(vec2(0))
@@ -366,8 +368,8 @@ const view = picture(p => {
   const breath = breathing(m.w)
   const uv = p.uv
   const back = toned(ground(uv, vec3(0.008, 0.008, 0.026), vec3(0.028, 0.03, 0.085), vec3(0.1, 0.1, 0.27)), m)
-  const cloud = mix(back, toned(vec3(0.07, 0.062, 0.16), m), smooth(uv, 2, 0.8) * 0.4)
-  return shown(vec3(cloud + (light.sample(uv).xyz + haze.sample(uv).xyz * 1.6) * (0.75 + 0.5 * swell) * breath), p.uv, p.pixel)
+  const cloud = mix(back, toned(vec3(0.07, 0.062, 0.16), m), veins.sample(uv).z * 0.4)
+  return shown(vec3(cloud + (bolts(uv) + haze.sample(uv).xyz * 1.6) * (0.75 + 0.5 * swell) * breath), p.uv, p.pixel)
 })
 
 export default shader({ fps: 30, passes: [mood, flow, marks, dots, stirs, curl, push, gather, press, speed, matter, veins, strikes, light, haze, view] })

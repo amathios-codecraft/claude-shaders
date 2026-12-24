@@ -1,6 +1,35 @@
 // parts: mood, noise, door
-// passes: view
+// passes: air, view
 // A black hole, its disk of light, and the stars it bends.
+/** The middle of the hole: up and to the right, clear of the words. */
+const middle = () => vec2(aspect() * 0.7, 0.64)
+const HOLE = 0.105
+/** What is soft: dust seen through bent space, the threads that writing draws up, and a tool call's falling star. Coarse, so the view need not work them out. */
+const air = buffer({ scale: 0.4, float: 16 }, p => {
+  const at = vec2(p.uv.x * aspect(), p.uv.y)
+  const drift = time * 0.035 + flow.at(vec2(0)).x
+  const core = middle()
+  const d = vec2(at - core)
+  const r = max(length(d), 0.0001)
+  const seen = vec2(core + d * (1 - HOLE * HOLE * (1.9 + 1.3 * mood.at(vec2(0)).x) / (r * r + 0.002)))
+  const dust = 0.6 * noise(vec2(seen * 2.1 + vec2(drift * 0.3, 3))) + 0.4 * noise(vec2(seen * 5.3 + 9))
+  const climb = clamp((at.y - composer.w) / max(core.y - composer.w, 0.05), 0, 1)
+  const stem = at.x - (core.x - (composer.x + composer.z) * 0.5 * aspect()) * climb * climb
+  const threads = 0.5 * noise(vec2(stem * 23, at.y * 2.2 - time * 0.45)) + 0.5 * noise(vec2(stem * 57 + 9, at.y * 3.4 - time * 0.7))
+  // A tool call: a star falls in from the left, its tail behind it.
+  const age = marks.at(vec2(0)).y
+  let star = 0
+  for (const i of range(8)) {
+    const past = clamp(age - i * 0.013, 0, 1)
+    const angle = 2.75 + 2.3 * past * past
+    const reach = mix(0.62, HOLE * 0.9, past * past * (1.6 - 0.6 * past))
+    const spot = vec2(d - vec2(cos(angle), sin(angle)) * reach)
+    const dd = dot(spot, spot)
+    star = star + (exp(-dd * (7000 + i * 2500)) * 0.75 + 0.1 * exp(-dd * 900)) * (1 - i * 0.12)
+  }
+  return vec4(pow(dust, 3), pow(threads, 2.5), star * smoothstep(1, 0.8, age), 1)
+})
+
 const view = picture(p => {
   const m = mood.at(vec2(0))
   const f = flow.at(vec2(0))
@@ -17,15 +46,15 @@ const view = picture(p => {
   // Waiting breathes, about once in five seconds.
   const breath = 1 - 0.3 * wait * (0.5 + 0.5 * sin(time * 1.25))
 
-  const aspect = size.x / max(size.y, 1)
-  const at = vec2(p.uv.x * aspect, p.uv.y)
+  const at = vec2(p.uv.x * aspect(), p.uv.y)
+  const soft = air.sample(p.uv)
   const x = at.x
   const y = at.y
   const drift = time * 0.035 + f.x
 
   // The top edge of the message box, where words and tools set out from.
-  const left = composer.x * aspect
-  const right = composer.z * aspect
+  const left = composer.x * aspect()
+  const right = composer.z * aspect()
   const from = vec2((left + right) * 0.5, composer.w)
   const above = y - from.y
   const column = smoothstep(left - 0.12, left + 0.12, x) * smoothstep(right + 0.12, right - 0.12, x)
@@ -40,17 +69,15 @@ const view = picture(p => {
   const hot = vec3(mix(hot3, vec3(1, 0.42, 0.32), red))
   const rim = vec3(mix(rim3, vec3(0.75, 0.03, 0.07), red))
 
-  // It sits up and to the right, clear of the words.
-  const core = vec2(aspect * 0.7, 0.64)
-  const hole = 0.105
+  const core = middle()
+  const hole = HOLE
   const d = vec2(at - core)
   const r = max(length(d), 0.0001)
 
   // Stars and dust, seen through bent space: pushed out from the hole, more in thought.
   const pull = hole * hole * (1.9 + 1.3 * think)
   const seen = vec2(core + d * (1 - pull / (r * r + 0.002)))
-  const dust = 0.6 * noise(vec2(seen * 2.1 + vec2(drift * 0.3, 3))) + 0.4 * noise(vec2(seen * 5.3 + 9))
-  let c = vec3(vec3(0.004, 0.005, 0.014) + rim * pow(dust, 3) * 0.16 * breath)
+  let c = vec3(vec3(0.004, 0.005, 0.014) + rim * soft.x * 0.16 * breath)
   for (const i of range(2)) {
     const grid = vec2(seen * (26 + i * 22) + i * 5.5)
     const cell = vec2(floor(grid))
@@ -95,18 +122,9 @@ const view = picture(p => {
   const climb = clamp(above / max(core.y - from.y, 0.05), 0, 1)
   const stem = x - (core.x - from.x) * climb * climb
   const lane = smoothstep(left - 0.1, left + 0.12, stem) * smoothstep(right + 0.1, right - 0.12, stem)
-  const threads = 0.5 * noise(vec2(stem * 23, y * 2.2 - time * 0.45)) + 0.5 * noise(vec2(stem * 57 + 9, y * 3.4 - time * 0.7))
-  c = vec3(c + mix(rim, hot, 0.4) * write * lane * smoothstep(-0.02, 0.03, above) * exp(-max(above, 0) * 3.2) * pow(threads, 2.5) * 0.9 * smoothstep(1, 0.75, climb) * outside)
+  c = vec3(c + mix(rim, hot, 0.4) * write * lane * smoothstep(-0.02, 0.03, above) * exp(-max(above, 0) * 3.2) * soft.y * 0.9 * smoothstep(1, 0.75, climb) * outside)
 
-  // A tool call: a star falls in from the left, its tail behind it.
-  for (const i of range(8)) {
-    const past = clamp(k.y - i * 0.013, 0, 1)
-    const angle = 2.75 + 2.3 * past * past
-    const reach = mix(0.62, hole * 0.9, past * past * (1.6 - 0.6 * past))
-    const spot = vec2(at - core - vec2(cos(angle), sin(angle)) * reach)
-    const dd = dot(spot, spot)
-    c = vec3(c + hot * (exp(-dd * (7000 + i * 2500)) * 0.75 + 0.1 * exp(-dd * 900)) * (1 - i * 0.12) * smoothstep(1, 0.8, k.y) * outside)
-  }
+  c = vec3(c + hot * soft.z * outside)
 
   // Each subagent is a small moon on its own orbit.
   for (const i of range(4)) {

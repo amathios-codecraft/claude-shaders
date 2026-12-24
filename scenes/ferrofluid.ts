@@ -1,9 +1,11 @@
 // parts: mood, noise, door, fluid
-// passes: view
+// passes: high, view
 // Eternal Flow's Ferrofluid: a black magnetic liquid that stands up in spikes where it is
 // thick. In a dark room here, where it catches the light.
 const CELL = 34
-const deep = (uv: vec2) => smooth(uv, 1.6, 1.25)
+/** How deep the liquid is, smoothed once here, as every pixel reads it six times. */
+const high = buffer({ scale: 0.4, float: 16 }, p => vec4(smooth(p.uv, 1.6, 1.25), 0, 0, 1))
+const deep = (uv: vec2) => high.sample(uv).x
 
 /** Spikes on a hex grid, from three waves: how high, and which way they lean. */
 const spikes = (at: vec2) => {

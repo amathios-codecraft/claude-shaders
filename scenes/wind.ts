@@ -1,10 +1,11 @@
 // parts: mood, noise, door, fluid, grains
 // passes: trail, strokes, view
 // crowd: 160
+// fine: 0.25
 // Eternal Flow's Wind: every grain draws its last step into a picture that slowly fades,
 // so moving air leaves silky strokes.
 const carry = (uv: vec2) => speed.sample(uv).xy
-const lure = (uv: vec2) => matter.sample(uv, 2).x
+const lure = (uv: vec2) => matter.sample(uv, 1.3).x
 
 // here: grains
 
@@ -12,7 +13,7 @@ const trail: Buffer = buffer({ scale: 1, float: 16 }, p => vec4(trail.sample(p.u
 const strokes = shapes({ count: 2, instances: 25600, cover: 0.5, draw: 'lines', into: trail, blend: 'add' }, (end: number, i: number) => {
   const g = grain(i)
   const fast = length(carry(g.xy))
-  const strength = smoothstep(0.01, 0.16, fast) * alive(g, 1, 2) * (0.4 + 0.6 * smoothstep(0, 0.5, matter.sample(g.xy, 2).x)) * 0.2
+  const strength = smoothstep(0.01, 0.16, fast) * alive(g, 1, 2) * (0.4 + 0.6 * smoothstep(0, 0.5, matter.sample(g.xy, 1.3).x)) * 0.2
   return { hide: strength < 0.0005, at: vec2((end > 0.5 ? g.xy : wake(g)) * 2 - 1), a: vec4(mix(vec3(0.31, 0.44, 0.82), vec3(0.89, 0.93, 1), smoothstep(0.08, 0.42, fast)) * strength, 0) }
 }, s => vec4(s.a.xyz, 0))
 
