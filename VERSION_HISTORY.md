@@ -3,6 +3,7 @@
 ## 0.7.2 — 2026-12-24
 - Bring back the look Galaxies had in 0.6.0, and keep only the clearer panels
 - Make a dozen themes cheaper to draw without changing how they look, so the app blurs them less when the graphics chip is busy
+- Start the app through X11 in the NVIDIA script, as it crashed at once on Wayland, and open the usual Claude if it still fails
 - Say on the desktop why the NVIDIA script didn't start the app, for when it is started from an icon
 
 ## 0.7.1 — 2026-12-24
