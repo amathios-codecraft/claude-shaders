@@ -1,28 +1,26 @@
 /**
- * Draws a theme in every mood to preview/<theme>/, and looks for flashes, all on
- * the CPU and without the app: `bun run preview [theme ...] [width]`, every theme if
- * none is named. It also says how
- * readable text stays on the app's glass over each theme's worst moment.
+ * Plays themes on the graphics card, in a browser nobody sees, and draws every
+ * mood to preview/<theme>/: `bun run preview [theme ...]`, every theme if none is
+ * named. It also looks for flashes, and says how readable text stays on the app's
+ * glass over each theme's worst moment.
+ *
+ * It needs Chromium: `bunx playwright-core install chromium-headless-shell`, or
+ * CHROMIUM=/path/to/one. No request leaves the computer.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
+import { chromium, type Page } from 'playwright-core'
 
 import type { Signals } from '../hooks/mood'
-import { THEMES } from '../hooks/themes'
-import { play } from './language'
+import { compile } from './glsl'
 
-const given = process.argv.slice(2)
-const width = Number(given.find(word => /^\d+$/.test(word)) ?? 480)
-const named = given.filter(word => !/^\d+$/.test(word))
-const themes = named.length > 0 ? named : Object.keys(THEMES)
-const unknown = themes.find(name => !(name in THEMES))
-if (unknown !== undefined) throw new Error(`No theme called "${unknown}". There are ${Object.keys(THEMES).join(', ')}.`)
 const WINDOW = [1512, 945] as const
 /** Where the message box sits: left, bottom, right, top. */
 const COMPOSER = [0.3, 0.04, 0.78, 0.15]
-const height = Math.round((width * WINDOW[1]) / WINDOW[0])
+/** What it draws at, and the size of a picture it writes. */
+export const [FULL_W, FULL_H] = [1512, 945]
+const [width, height] = [504, 315]
 const root = new URL('..', import.meta.url).pathname
-const load = (theme: string) => play(readFileSync(`${root}hooks/themes/${theme}/scene.ts`, 'utf8'), WINDOW, COMPOSER)
 
 const REST: Signals = { think: 0, write: 0, tool: 0, wait: 0, error: 0, done: 0, pulse: 0, agents: 0 }
 /** Each mood, and how long into it the picture is taken. */
@@ -62,63 +60,6 @@ function png(rgb: Uint8Array, w: number, h: number): Buffer {
   ])
 }
 
-const STEP = 1 / 30
-type Job = { theme: string } & ({ mood: string } | { from: number; to: number })
-type Done = { rgb: Uint8Array } | { worst: number; over: number }
-
-function drawMood(theme: string, name: string): Done {
-  const { signals, after } = MOODS[name]!
-  const player = load(theme)
-  for (let t = 0; t < 20; t += STEP) player.step(STEP, REST)
-  for (let t = 0; t < after; t += STEP) player.step(STEP, { ...REST, ...signals })
-  return { rgb: player.paint(width, height) }
-}
-
-const [W, H] = [84, 53]
-/**
- * Some rows of the busiest it gets: a beat every second while moods change.
- * Counts, for each spot, how often it swings lighter and darker by a tenth
- * within one second.
- */
-function watchFlashes(theme: string, from: number, to: number): Done {
-  const player = load(theme)
-  for (let t = 0; t < 5; t += STEP) player.step(STEP, REST)
-  const spots = Array.from({ length: W * (to - from) }, () => ({ low: 1, high: 0, isUp: false, swings: [] as number[] }))
-  const swing = 0.1
-  let worst = 0
-  let over = 0
-  for (let i = 0; i < 12 * 30; i++) {
-    const t = i * STEP
-    const turn = Math.floor(t / 2) % 4
-    player.step(STEP, {
-      ...REST,
-      pulse: Math.floor(t) % 2,
-      think: turn === 0 ? 1 : 0,
-      tool: turn === 1 ? 1 : 0,
-      write: turn === 2 ? 1 : 0,
-      error: turn === 3 ? 0.45 : 0,
-      agents: 4,
-    })
-    const rgb = player.paint(W, H, from, to)
-    let flashing = 0
-    spots.forEach((s, at) => {
-      const light = (0.2126 * rgb[at * 3]! + 0.7152 * rgb[at * 3 + 1]! + 0.0722 * rgb[at * 3 + 2]!) / 255
-      s.low = Math.min(s.low, light)
-      s.high = Math.max(s.high, light)
-      if (s.isUp ? light < s.high - swing : light > s.low + swing) {
-        s.isUp = !s.isUp
-        s.low = s.high = light
-        s.swings.push(t)
-      }
-      s.swings = s.swings.filter(then => t - then < 1)
-      worst = Math.max(worst, s.swings.length / 2)
-      if (s.swings.length / 2 > 3) flashing += 1
-    })
-    over = Math.max(over, flashing)
-  }
-  return { worst, over }
-}
-
 type Rgb = readonly [number, number, number]
 const hex = (h: string): Rgb => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) as unknown as Rgb
 const luminance = (c: Rgb) => {
@@ -146,69 +87,151 @@ function leastContrast(rgb: Uint8Array, text: Rgb, tint: Rgb, opacity: number): 
   return least
 }
 
-declare const self: Worker
-if (!Bun.isMainThread) {
-  self.onmessage = ({ data }: MessageEvent<Job>) =>
-    self.postMessage('mood' in data ? drawMood(data.theme, data.mood) : watchFlashes(data.theme, data.from, data.to))
-} else {
-  const names = Object.keys(MOODS)
-  const strips = Array.from({ length: 10 }, (_, i) => ({ from: Math.round((i * H) / 10), to: Math.round(((i + 1) * H) / 10) }))
-  const jobs: Job[] = themes.flatMap(theme => [...names.map(mood => ({ theme, mood })), ...strips.map(strip => ({ theme, ...strip }))])
-  const done: Done[] = []
-  let next = 0
-  // On half the cores at most, so the machine stays usable.
-  await Promise.all(
-    Array.from({ length: Math.min(jobs.length, Math.max(1, navigator.hardwareConcurrency >> 1)) }, async () => {
-      const worker = new Worker(import.meta.url, { argv: process.argv.slice(2) })
-      while (next < jobs.length) {
-        const at = next++
-        done[at] = await new Promise<Done>((resolve, reject) => {
-          worker.onmessage = ({ data }) => resolve(data)
-          worker.onerror = reject
-          worker.postMessage(jobs[at])
-        })
-      }
-      worker.terminate()
-    }),
-  )
+const STEP = 1 / 30
+const [W, H] = [84, 53]
+type Drawn = { pictures: Record<string, number[]>; worst: number; over: number; card: string; idle: string }
 
-  const each = names.length + strips.length
-  for (const [nth, theme] of themes.entries()) await report(theme, done.slice(nth * each, (nth + 1) * each))
+/** Runs in the page: every mood in turn with a rest between, then the busiest it gets. */
+async function playAll({ program, moods, rest, sizes }: any): Promise<Drawn> {
+  const { player } = await import('/player.js' as string)
+  const { FULL_W, FULL_H, width, height, W, H, STEP, WINDOW, COMPOSER } = sizes
+  const toy = player(program, { window: WINDOW, composer: COMPOSER, width: FULL_W, height: FULL_H })
+  const run = (seconds: number, values: object) => {
+    const steps = Math.max(1, Math.round(seconds / STEP))
+    for (let i = 0; i < steps; i++) toy.step(STEP, values, i === steps - 1)
+  }
+  const text = (bytes: Uint8Array) => {
+    let out = ''
+    for (let i = 0; i < bytes.length; i += 8192) out += String.fromCharCode(...bytes.subarray(i, i + 8192))
+    return btoa(out)
+  }
+  run(16, rest)
+  const pictures: Record<string, any> = {}
+  let idle = ''
+  for (const [name, { signals, after }] of Object.entries<any>(moods)) {
+    run(5, rest)
+    run(after, { ...rest, ...signals })
+    pictures[name] = text(toy.read(width, height))
+    if (name === 'idle') idle = text(toy.read())
+  }
+
+  // A beat every second while moods change. For each spot, how often it swings
+  // lighter and darker by a tenth within one second.
+  run(4, rest)
+  const spots = Array.from({ length: W * H }, () => ({ low: 1, high: 0, isUp: false, swings: [] as number[] }))
+  let [worst, over] = [0, 0]
+  for (let i = 0; i < 16 * 30; i++) {
+    const t = i * STEP
+    const turn = Math.floor(t / 2) % 4
+    toy.step(STEP, { ...rest, pulse: Math.floor(t) % 2, think: +(turn === 0), tool: +(turn === 1), write: +(turn === 2), error: turn === 3 ? 0.45 : 0, agents: 4 }, true)
+    const rgb = toy.read(W, H)
+    let flashing = 0
+    spots.forEach((s, at) => {
+      const light = (0.2126 * rgb[at * 3] + 0.7152 * rgb[at * 3 + 1] + 0.0722 * rgb[at * 3 + 2]) / 255
+      s.low = Math.min(s.low, light)
+      s.high = Math.max(s.high, light)
+      if (s.isUp ? light < s.high - 0.1 : light > s.low + 0.1) {
+        s.isUp = !s.isUp
+        s.low = s.high = light
+        s.swings.push(t)
+      }
+      s.swings = s.swings.filter(then => t - then < 1)
+      worst = Math.max(worst, s.swings.length / 2)
+      if (s.swings.length / 2 > 3) flashing += 1
+    })
+    over = Math.max(over, flashing)
+  }
+  return { pictures, worst, over, card: toy.card, idle }
 }
 
-async function report(theme: string, mine: Done[]) {
+const cache = `${process.env.HOME}/.cache/ms-playwright`
+const found = existsSync(cache)
+  ? readdirSync(cache).filter(name => name.startsWith('chromium_headless_shell')).sort().reverse()
+    .flatMap(name => ['chrome-headless-shell-linux64/chrome-headless-shell', 'chrome-linux/headless_shell'].map(end => `${cache}/${name}/${end}`)).find(existsSync)
+  : undefined
+/** On a computer with two graphics cards, the NVIDIA one. */
+const nvidia = '/usr/share/glvnd/egl_vendor.d/10_nvidia.json'
+
+export async function open(): Promise<{ page: Page; close: () => Promise<void> }> {
+  const server = Bun.serve({
+    port: 0,
+    hostname: '127.0.0.1',
+    fetch: ask => (new URL(ask.url).pathname === '/player.js'
+      ? new Response(readFileSync(`${root}scripts/player.js`), { headers: { 'content-type': 'text/javascript' } })
+      : new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } })),
+  })
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM ?? found,
+    args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu'],
+    env: { ...process.env, ...(existsSync(nvidia) && { __EGL_VENDOR_LIBRARY_FILENAMES: nvidia, __NV_PRIME_RENDER_OFFLOAD: '1' }) } as Record<string, string>,
+  })
+  const page = await browser.newPage()
+  await page.route('**', ask => (new URL(ask.request().url()).hostname === '127.0.0.1' ? ask.continue() : ask.abort()))
+  await page.goto(`http://127.0.0.1:${server.port}/`)
+  return { page, close: async () => { await browser.close(); void server.stop(true) } }
+}
+
+export const bytes = (text: string) => new Uint8Array(Buffer.from(text, 'base64'))
+
+/** Plays one theme in the page. */
+export const play = (page: Page, theme: string): Promise<Drawn> =>
+  page.evaluate(playAll, {
+    program: compile(readFileSync(`${root}hooks/themes/${theme}/scene.ts`, 'utf8')),
+    moods: MOODS,
+    rest: REST,
+    sizes: { FULL_W, FULL_H, width, height, W, H, STEP, WINDOW, COMPOSER },
+  })
+
+async function report(theme: string, drawn: Drawn) {
   const names = Object.keys(MOODS)
+  const mine = names.map(name => bytes(drawn.pictures[name] as unknown as string))
   const out = `${root}preview/${theme}`
   mkdirSync(out, { recursive: true })
+  writeFileSync(`${out}/full.png`, png(bytes(drawn.idle), FULL_W, FULL_H))
 
-  // Each mood on its own, and all of them on one sheet, in the order of MOODS.
-  const [columns, gap] = [3, 6]
+  // All moods on one sheet, in the order of MOODS.
+  const [columns, gap] = [4, 6]
   const [sheetW, sheetH] = [columns * (width + gap) + gap, Math.ceil(names.length / columns) * (height + gap) + gap]
   const sheet = new Uint8Array(sheetW * sheetH * 3).fill(40)
-  names.forEach((name, i) => {
-    const { rgb } = mine[i] as { rgb: Uint8Array }
-    writeFileSync(`${out}/${name}.png`, png(rgb, width, height))
+  mine.forEach((rgb, i) => {
     const [left, top] = [gap + (i % columns) * (width + gap), gap + Math.floor(i / columns) * (height + gap)]
-    for (let y = 0; y < height; y++) {
-      sheet.set(rgb.subarray(y * width * 3, (y + 1) * width * 3), ((top + y) * sheetW + left) * 3)
-    }
+    for (let y = 0; y < height; y++) sheet.set(rgb.subarray(y * width * 3, (y + 1) * width * 3), ((top + y) * sheetW + left) * 3)
   })
   writeFileSync(`${out}/sheet.png`, png(sheet, sheetW, sheetH))
 
-  const flashes = mine.slice(names.length) as { worst: number; over: number }[]
-  const worst = Math.max(...flashes.map(f => f.worst))
-  const over = flashes.reduce((sum, f) => sum + f.over, 0) / (W * H)
-  console.log(`${theme}, in ${out}`)
-  console.log(`  flashes: ${worst} a second at the worst spot (3 is the limit), at most ${(over * 100).toFixed(1)}% of the window over it`)
-
+  const flash = `flashes ${drawn.worst} a second at the worst spot (3 is the limit), ${((drawn.over / (W * H)) * 100).toFixed(1)}% of the window over it`
+  const { THEMES } = await import('../hooks/themes')
+  const look = THEMES[theme]?.look
+  if (look === undefined) return console.log(`${theme}: ${flash}`)
   const { anchors } = (await import(`../hooks/themes/${theme}/index.tsx`)) as { anchors: Record<string, string> }
-  const glass = (THEMES[theme]!.look.backdrop as { glass: { tint: string; opacity: number } }).glass
-  for (const text of ['text-muted', 'text-primary']) {
-    const all = names.map((name, i) => ({
-      name,
-      least: leastContrast((mine[i] as { rgb: Uint8Array }).rgb, hex(anchors[text]!), hex(glass.tint), glass.opacity),
-    }))
+  const glass = (look.backdrop as { glass: { tint: string; opacity: number } }).glass
+  const text = [['text-muted', 4.5], ['text-primary', 7]] as const
+  const said = text.map(([role, aim]) => {
+    const all = names.map((name, i) => ({ name, least: leastContrast(mine[i]!, hex(anchors[role]!), hex(glass.tint), glass.opacity) }))
     const { name, least } = all.reduce((a, b) => (b.least < a.least ? b : a))
-    console.log(`  ${text} on the glass: ${least.toFixed(1)}:1 at worst, over ${name} (${text === 'text-muted' ? 4.5 : 7} is the aim)`)
+    return `${role} ${least.toFixed(1)}:1 at worst, over ${name} (aim ${aim})${least < aim ? ' TOO LOW' : ''}`
+  })
+  console.log(`${theme}: ${flash}; ${said.join('; ')}`)
+}
+
+if (import.meta.main) {
+  const named = process.argv.slice(2)
+  const themes = named.length > 0 ? named : Object.keys((await import('../hooks/themes')).THEMES)
+  const { page, close } = await open()
+  let card = ''
+  try {
+    for (const theme of themes) {
+      try {
+        const drawn = await play(page, theme)
+        card = drawn.card
+        await report(theme, drawn)
+      } catch (error) {
+        console.log(`${theme}: FAILED ${(error as Error).message.slice(0, 900)}`)
+        process.exitCode = 1
+      }
+    }
+  } finally {
+    await close()
   }
+  console.log(`Drawn on ${card}`)
 }

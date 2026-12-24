@@ -3,9 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "preview": "bun scripts/preview.ts"
+    "preview": "bun scripts/preview.ts",
+    "scenes": "bun scripts/scenes.ts",
+    "stills": "bun scripts/stills.ts"
   },
   "devDependencies": {
+    "playwright-core": "^1.50.0",
     "typescript": "^5.4.0"
   }
 }
