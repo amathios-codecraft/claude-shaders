@@ -359,7 +359,7 @@ const springs = shapes({ count: 1, instances: BURST * 3 + 1, cover: 0.02, draw: 
   const seat = seats.at(vec2(i, 0))
   const heart = step(kind, 0.5)
   const off = vec2(seat.xy * (kind - 1.5) * 2 * (1 - heart) * (1 - boom))
-  const much0 = mix(mix(14 * seat.w, 1.5 * seat.w, heart), 5 * stirs.at(vec2(BURST, 1)).z, boom)
+  const much0 = mix(mix(16 * seat.w, 1.5 * seat.w, heart), 5 * stirs.at(vec2(BURST, 1)).z, boom)
   const wide = mix(mix(0.03 * seat.z, 0.075 * seat.z, heart), 0.022, boom)
   return { at: vec2((middle + off * vec2(1 / aspect(), 1)) * 2 - 1), size: wide * 6 * size.y / px, a: vec4(heart, boom, much0 * tick(), 0) }
 }, s => {
@@ -422,7 +422,7 @@ const light: Buffer = buffer({ scale: 0.7, float: 16, filter: 'mipmap' }, p => {
   const think = mood.at(vec2(0)).x
   const young = mix(vec3(0.5, 0.66, 1), vec3(0.72, 0.5, 1), think)
   const gas = blend3(tintAt(p.uv), vec3(1, 0.31, 0.63), vec3(0.42, 0.3, 1), vec3(0.18, 0.78, 1))
-  return vec4(vec3(young * (arms * 0.62 + disk * 0.07) * (1 - 0.6 * lanes) + vec3(1, 0.4, 0.62) * min(knots * knots, 1) * 0.4 + vec3(1, 0.8, 0.55) * (bulge * 0.4 + heart * 1.2) + gas * much(p.uv, 2, 0.7) * 0.05), 1)
+  return vec4(vec3(young * (arms * 0.74 + disk * 0.2) * (1 - 0.6 * lanes) + vec3(1, 0.4, 0.62) * min(knots * knots, 1) * 0.12 + vec3(1, 0.8, 0.55) * (bulge * 0.5 + heart * 1.2) + gas * much(p.uv, 2, 0.7) * 0.05), 1)
 })
 const view = picture(p => {
   const m = mood.at(vec2(0))
@@ -430,7 +430,7 @@ const view = picture(p => {
   const breath = breathing(m.w)
   const uv = p.uv
   const back = ground(uv, vec3(0.004, 0.004, 0.01), vec3(0.01, 0.008, 0.024), vec3(0.035, 0.025, 0.07))
-  const c = vec3(back + (light.sample(uv, 0).xyz + haze.sample(uv).xyz * 0.4) * (0.95 + 0.25 * swell) * breath)
+  const c = vec3(back + (light.sample(uv, 0).xyz + haze.sample(uv).xyz * 0.4) * (1 + 0.1 * swell) * breath)
   return shown(vec3(mix(c, toned(c, m), 0.86)), p.uv, p.pixel)
 })
 
@@ -446,7 +446,7 @@ const stars = shapes({ count: 1, instances: 25600, cover: 0.2, draw: 'points', b
   const strength = smoothstep(0.02, 0.5, near.x + near.y) * alive(g, 1, 1.5) * (0.8 + 0.2 * sin(time * (1 + 2 * size0) + seed * 40)) * (0.3 + 0.85 * size0 * size0)
   // Some never gather: they are the sky behind.
   const far = step(0.93, luck(i, 3)) * alive(g, 1.5, 1.5) * (0.12 + 0.4 * size0 * size0)
-  return { at: vec2(g.xy * 2 - 1), size: 2 * (0.7 + 1.1 * size0 * size0 * size0) / px, a: vec4(toned(vec3(color * max(strength, far) * 1.25 * shows(g.xy) * breathing(mood.at(vec2(0)).w)), mood.at(vec2(0))), 0) }
+  return { at: vec2(g.xy * 2 - 1), size: 2 * (0.7 + 1.1 * size0 * size0 * size0) / px, a: vec4(toned(vec3(color * max(strength, far) * 1.3 * shows(g.xy) * breathing(mood.at(vec2(0)).w)), mood.at(vec2(0))), 0) }
 }, s => {
   const d = vec2(s.coord - 0.5)
   return vec4(s.a.xyz * exp(-dot(d, d) * 16), 0)
