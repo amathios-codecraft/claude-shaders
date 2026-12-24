@@ -1,5 +1,8 @@
 # Version History
 
+## 0.6.0 — 2026-12-24
+- Add seven themes of things the fluid carries, after Eternal Flow: Sand, Embers, Wind, Bubbles, Bioluminescence, Murmuration and Galaxies
+
 ## 0.5.0 — 2026-12-24
 - Add nine themes drawn from one real fluid, after Eternal Flow: Liquid Glass, Smoke, Contours, Caustics, Oil Slick, Ferrofluid, Sunset Clouds, Glyph Rain and Lightning
 
