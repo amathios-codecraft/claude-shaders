@@ -8,7 +8,7 @@ It is an official-style mod: it patches nothing in the app, and it never stores 
 
 | Theme | Idle | Thinking | A tool call | A subagent | An error | Finished |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Aurora** | green curtains of light | blue and violet folds | one wave along the curtains | a bright ray walking along | crimson light | gold and emerald |
+| **Aurora** | green curtains of light | blue and violet folds | a ring of light from the message box | a small wandering light | crimson light | gold and emerald |
 | **Hexes** | a dark honeycomb, faintly lit | bluer, quicker light | a ring runs out from the message box | a lit cell that wanders | red cells | a wave of gold |
 | **Abyss** | rays from above, fading to black | indigo water | a pulse of light down the rays | one more bright ray | red water | golden rays |
 | **Event Horizon** | a black hole and its blue disk | the disk turns violet | a star falls in | a moon | the disk tears, red | a jet of light |
