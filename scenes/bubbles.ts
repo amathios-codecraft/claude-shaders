@@ -16,13 +16,13 @@ const view = picture(p => {
   return shown(toned(vec3(back + vec3(0.29, 0.48, 0.84) * much(uv, 2.5, 0.9) * (0.1 + 0.12 * swell) * breath), m), p.uv, p.pixel)
 })
 
-const soap = shapes({ count: 1, instances: 900, cover: 0.5, draw: 'points' }, (_: number, i: number) => {
+const soap = shapes({ count: 1, instances: 900, cover: 0.6, draw: 'points' }, (_: number, i: number) => {
   const g = grain(i)
   const seed = luck(i, 1)
   const pop = 1 - smoothstep(g.w - 0.7, g.w, g.z)
   const wide = (10 + 34 * seed * seed) * smoothstep(0, 1.2, g.z) * (1.25 - 0.25 * pop) / px
   const strength = smoothstep(0.02, 0.35, matter.sample(g.xy, 2).x) * pop * breathing(mood.at(vec2(0)).w) * shows(g.xy)
-  return { at: vec2(g.xy * 2 - 1), size: wide, a: vec4(strength, luck(i, 2), clamp(wide, 1, 64), 0) }
+  return { hide: strength < 0.01, at: vec2(g.xy * 2 - 1), size: wide, a: vec4(strength, luck(i, 2), clamp(wide, 1, 64), 0) }
 }, s => {
   const q = vec2((s.coord - 0.5) * 2)
   const r = length(q)

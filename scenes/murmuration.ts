@@ -22,12 +22,12 @@ const view = picture(p => {
   return shown(vec3(toned(cool, m) * (0.95 + 0.12 * swell) * breath), p.uv, p.pixel)
 })
 
-const birds = shapes({ count: 1, instances: 5776, cover: 0.9, draw: 'points' }, (_: number, i: number) => {
+const birds = shapes({ count: 1, instances: 5776, cover: 2.6, draw: 'points' }, (_: number, i: number) => {
   const g = grain(i)
   const go = carry(g.xy)
   const wide = 19 * (0.65 + 0.7 * luck(i, 2)) / px
   const strength = smoothstep(0.02, 0.2, matter.sample(g.xy, 1.2).x) * alive(g, 1, 1.5) * shows(g.xy)
-  return { at: vec2(g.xy * 2 - 1), size: wide, a: vec4(strength, atan(go.y, go.x + 0.00001), sin(time * (6 + 5 * luck(i, 1)) + luck(i, 3) * 40), min(wide, 64)) }
+  return { hide: strength < 0.01, at: vec2(g.xy * 2 - 1), size: wide, a: vec4(strength, atan(go.y, go.x + 0.00001), sin(time * (6 + 5 * luck(i, 1)) + luck(i, 3) * 40), min(wide, 64)) }
 }, s => {
   const turned = vec2(cos(s.a.y), sin(s.a.y))
   const c = vec2(s.coord - 0.5)

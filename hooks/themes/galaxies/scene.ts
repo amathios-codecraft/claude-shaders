@@ -351,7 +351,7 @@ const dust: Buffer = buffer({ scale: 0.55, float: 16, filter: 'mipmap' }, p => {
   return vec4(vec2(c + vec2(0.9, 0.1) * go.z * step0), 0, 1)
 })
 /** What is let out into it: for each stir a heart and two arms, and one star that goes off at a tool call. */
-const springs = shapes({ count: 1, instances: BURST * 3 + 1, cover: 0.02, draw: 'points', into: dust, blend: 'add' }, (_: number, n: number) => {
+const springs = shapes({ count: 1, instances: BURST * 3 + 1, cover: 0.06, draw: 'points', into: dust, blend: 'add' }, (_: number, n: number) => {
   const kind = floor(n / BURST)
   const i = n - kind * BURST
   const boom = step(2.5, kind)
@@ -361,7 +361,7 @@ const springs = shapes({ count: 1, instances: BURST * 3 + 1, cover: 0.02, draw: 
   const off = vec2(seat.xy * (kind - 1.5) * 2 * (1 - heart) * (1 - boom))
   const much0 = mix(mix(16 * seat.w, 1.5 * seat.w, heart), 5 * stirs.at(vec2(BURST, 1)).z, boom)
   const wide = mix(mix(0.03 * seat.z, 0.075 * seat.z, heart), 0.022, boom)
-  return { at: vec2((middle + off * vec2(1 / aspect(), 1)) * 2 - 1), size: wide * 6 * size.y / px, a: vec4(heart, boom, much0 * tick(), 0) }
+  return { hide: much0 < 0.001, at: vec2((middle + off * vec2(1 / aspect(), 1)) * 2 - 1), size: wide * 6 * size.y / px, a: vec4(heart, boom, much0 * tick(), 0) }
 }, s => {
   const d = length(vec2(s.coord - 0.5)) * 6
   const near = mix(exp(-d * d), max(exp(-d) - 0.05, 0), s.a.x) * s.a.z
@@ -435,7 +435,7 @@ const view = picture(p => {
 })
 
 /** Drawn last and straight onto the picture, so each star is as sharp as the screen. */
-const stars = shapes({ count: 1, instances: 25600, cover: 0.2, draw: 'points', blend: 'add' }, (_: number, i: number) => {
+const stars = shapes({ count: 1, instances: 25600, cover: 1, draw: 'points', blend: 'add' }, (_: number, i: number) => {
   const g = grain(i)
   const near = dust.sample(g.xy, 1)
   const seed = luck(i, 1)
@@ -446,7 +446,7 @@ const stars = shapes({ count: 1, instances: 25600, cover: 0.2, draw: 'points', b
   const strength = smoothstep(0.02, 0.5, near.x + near.y) * alive(g, 1, 1.5) * (0.8 + 0.2 * sin(time * (1 + 2 * size0) + seed * 40)) * (0.3 + 0.85 * size0 * size0)
   // Some never gather: they are the sky behind.
   const far = step(0.93, luck(i, 3)) * alive(g, 1.5, 1.5) * (0.12 + 0.4 * size0 * size0)
-  return { at: vec2(g.xy * 2 - 1), size: 2 * (0.7 + 1.1 * size0 * size0 * size0) / px, a: vec4(toned(vec3(color * max(strength, far) * 1.3 * shows(g.xy) * breathing(mood.at(vec2(0)).w)), mood.at(vec2(0))), 0) }
+  return { hide: max(strength, far) < 0.01, at: vec2(g.xy * 2 - 1), size: 2 * (0.7 + 1.1 * size0 * size0 * size0) / px, a: vec4(toned(vec3(color * max(strength, far) * 1.3 * shows(g.xy) * breathing(mood.at(vec2(0)).w)), mood.at(vec2(0))), 0) }
 }, s => {
   const d = vec2(s.coord - 0.5)
   return vec4(s.a.xyz * exp(-dot(d, d) * 16), 0)

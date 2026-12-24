@@ -338,11 +338,11 @@ const alive = (g: vec4, rise: number, fall: number) => smoothstep(0, rise, g.z) 
 const wake = (g: vec4) => vec2(g.xy - carry(g.xy) * vec2(1 / aspect(), 1) * tick())
 
 const trail: Buffer = buffer({ scale: 0.75, float: 16, filter: 'mipmap' }, p => vec4(trail.sample(p.uv, 0).xyz * exp(-tick() * 1.05), 1))
-const wakes = shapes({ count: 2, instances: 20736, cover: 0.3, draw: 'lines', into: trail, blend: 'add' }, (end: number, i: number) => {
+const wakes = shapes({ count: 2, instances: 20736, cover: 0.6, draw: 'lines', into: trail, blend: 'add' }, (end: number, i: number) => {
   const g = grain(i)
   const stirred = smoothstep(0.05, 0.36, length(carry(g.xy))) + 0.6 * smoothstep(0.008, 0.045, abs(curl.sample(g.xy).x))
   const strength = (0.07 + stirred) * alive(g, 1, 2) * 0.27
-  return { at: vec2((end > 0.5 ? g.xy : wake(g)) * 2 - 1), a: vec4(mix(vec3(0.09, 0.78, 1), vec3(0.78, 0.98, 1), smoothstep(0.8, 1.6, stirred)) * strength, 0) }
+  return { hide: strength < 0.0005, at: vec2((end > 0.5 ? g.xy : wake(g)) * 2 - 1), a: vec4(mix(vec3(0.09, 0.78, 1), vec3(0.78, 0.98, 1), smoothstep(0.8, 1.6, stirred)) * strength, 0) }
 }, s => vec4(s.a.xyz, 0))
 /** The glow in the water around them. */
 const soft: Buffer = buffer({ scale: 0.14, float: 16 }, p => {
