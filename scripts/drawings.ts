@@ -85,10 +85,33 @@ const murmuration: Drawing = (w, h, many) => {
     `<linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12132b"/><stop offset=".5" stop-color="#3d1a33"/><stop offset="1" stop-color="#6e3315"/></linearGradient>${glow('duskglow', '#c86a28', 0.62, 1, 0.55, 0.6)}`)
 }
 
+const galaxies: Drawing = (w, h, many) => {
+  /** One disk: threads wound around a heart, each a run of points on a spiral. */
+  const disk = (x: number, y: number, r: number, turn: number) => {
+    let threads = ''
+    for (const arm of [0, 1]) {
+      for (let k = 0; k < 4; k++) {
+        let d = ''
+        for (let j = 0; j <= 7; j++) {
+          const angle = turn + arm * Math.PI + k * 0.5 + j * 0.36
+          const far = r * (0.3 + 0.03 * k + j * 0.1)
+          d += `${j === 0 ? 'M' : j === 1 ? 'L' : ' '}${n(x + Math.cos(angle) * far)} ${n(y + Math.sin(angle) * far * 0.8)}`
+        }
+        threads += `<path d="${d}" stroke-width="${n(r * (0.045 - 0.007 * k))}" opacity="${n(0.95 - 0.2 * k)}"/>`
+      }
+    }
+    return `${threads}<circle cx="${n(x)}" cy="${n(y)}" r="${n(r * 0.5)}" fill="url(#heart)" stroke="none"/>`
+  }
+  const stars = Array.from({ length: many }, (_, i) => `M${n(luck(i, 1) * w)} ${n(luck(i, 2) * h)}h0`).join('')
+  return page(w, h, `<rect width="${w}" height="${h}" fill="#030309"/><rect width="${w}" height="${h}" fill="url(#gas)"/><path d="${stars}" stroke="#cfd8ff" stroke-width="${n(w * 0.004)}" stroke-linecap="round" opacity=".7"/><g fill="none" stroke="#7f9cf0" stroke-linecap="round" stroke-linejoin="round">${disk(w * 0.62, h * 0.55, h * 0.42, 0.4)}${disk(w * 0.2, h * 0.3, h * 0.22, 2)}</g>`,
+    glow('gas', '#4a1f66', 0.6, 0.5, 0.6, 0.45) + glow('heart', '#ffd9a0', 0.5, 0.5, 0.5, 1))
+}
+
 /** How many each one's still and tile have. */
 export const DRAWINGS: Record<string, { draw: Drawing; still: number; face: number }> = {
   hexes: { draw: hexes, still: 150, face: 46 },
   glyphs: { draw: glyphs, still: 300, face: 54 },
   bubbles: { draw: bubbles, still: 80, face: 19 },
   murmuration: { draw: murmuration, still: 420, face: 90 },
+  galaxies: { draw: galaxies, still: 220, face: 24 },
 }

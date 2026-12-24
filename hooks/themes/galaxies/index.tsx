@@ -17,7 +17,8 @@ export const { look, problems } = defineLook({
   label: 'Galaxies',
   anchors,
   roles: { accent: '#98a8f5', danger: '#ea626a', success: '#6fcb8c', warning: '#e4af52', pro: '#c79af5' },
-  glass: 0.78,
+  glass: 0.66,
+  blur: 2,
   voice: { wave: 'bell', done: ['C5', 'G5', 'B5'], ask: ['G4', 'C5'], error: ['C4', 'F#3'] },
 })
 
