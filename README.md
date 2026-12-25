@@ -19,19 +19,19 @@ There are **19 themes**, all dark. You switch them with a button above the messa
 Open a session in the Code tab of the desktop app and send:
 
 ```text
-Install this mod for me: https://github.com/denq04/Claude-Shaders
+Install this mod for me: https://github.com/amathios-codecraft/claude-shaders
 ```
 
 Then start a new session. The background opens after about three seconds.
 
 ### In the app
 
-Click **+** beside the message box, then **Plugins**, then **Add marketplace**. Enter `denq04/Claude-Shaders`, then add **living-shaders**.
+Click **+** beside the message box, then **Plugins**, then **Add marketplace**. Enter `amathios-codecraft/claude-shaders`, then add **living-shaders**.
 
 ### In a terminal
 
 ```bash
-claude plugin marketplace add denq04/Claude-Shaders
+claude plugin marketplace add amathios-codecraft/claude-shaders
 ```
 
 ```bash
@@ -122,3 +122,7 @@ If the background looks soft, the app is lowering its sharpness to keep up with 
 - It sees only what kind of thing is happening, such as a tool call or an error. It never stores or sends any text.
 
 What changed in each version is in [VERSION_HISTORY.md](VERSION_HISTORY.md). To change the mod or add a theme, see [docs/DEVELOPING.md](docs/DEVELOPING.md).
+
+## License
+
+[MIT](LICENSE). `hooks/make-colors.js` and `hooks/make-colors.d.ts` are copies of Claude Code's own helper, which Anthropic provides for mods, and aren't covered by it.

@@ -3,6 +3,8 @@
   "version": "0.8.1",
   "description": "A living shader behind the Claude desktop app that reacts as Claude thinks, writes, uses tools, fails or finishes.",
   "author": { "name": "Nikon" },
+  "repository": "https://github.com/amathios-codecraft/claude-shaders",
+  "license": "MIT",
   "userConfig": {
     "theme": {
       "type": "string",

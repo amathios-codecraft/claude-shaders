@@ -1,6 +1,7 @@
 {
   "name": "living-shaders",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "preview": "bun scripts/preview.ts",

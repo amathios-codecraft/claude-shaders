@@ -4,6 +4,7 @@
 - Install the mod from its repository, by giving Claude the URL, in the app, or with two commands
 - Show six example sessions in the README, drawn by the mod's own shaders
 - Move the notes for developers out of the README to a page of their own
+- Add the MIT license
 
 ## 0.8.0 — 2026-12-25
 - Add a button above the message box that shows and names the background, and opens the picker, even while Claude works
