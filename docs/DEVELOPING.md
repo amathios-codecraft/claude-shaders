@@ -23,7 +23,7 @@ If you also installed the mod, uninstall it first, so only one of the two runs.
 | `scripts/scenes.ts` | Writes every `scene.ts`; `--check` says which are out of date |
 | `scripts/stills.ts` | Draws a theme's still pictures from its shader |
 | `scripts/preview.ts` | Plays themes on the graphics card, in a browser nobody sees |
-| `scripts/sessions.ts` | Draws the README's example sessions to `docs/sessions/`, the same way |
+| `scripts/sessions.ts` | Draws the README's example sessions to `docs/sessions/`, the same way. With `--move` it records them to `preview/sessions/`, which takes ffmpeg: commit those to the `media` branch, where the README finds them |
 
 ```bash
 claude plugin validate .
