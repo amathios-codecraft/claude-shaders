@@ -3,7 +3,7 @@
 Clone the repository, then load the folder itself instead of an installed copy. Add it to the `env` block of `~/.claude/settings.json`, with `:` between folders, and start a new session:
 
 ```json
-{ "env": { "CLAUDE_CODE_PLUGIN_DIRS": "/path/to/Claude-Shaders" } }
+{ "env": { "CLAUDE_CODE_PLUGIN_DIRS": "/path/to/claude-shaders" } }
 ```
 
 If you also installed the mod, uninstall it first, so only one of the two runs.
