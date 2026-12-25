@@ -4,6 +4,9 @@ import type { DesktopElements, Drawing } from './themes/elements'
 /** What Off shows in place of a scene: plain ground, and a struck-out circle. */
 const OFF = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#17181c"/><g fill="none" stroke="#a3a6b0" stroke-width="4" stroke-linecap="round"><circle cx="80" cy="45" r="17"/><path d="M68.5 56.5L91.5 33.5"/></g></svg>`
 
+/** The same on the button, drawn bolder: it is a tenth of the size there. */
+const SMALL_OFF = OFF.replace('stroke-width="4"', 'stroke-width="9"').replace('r="17"', 'r="29"').replace('M68.5 56.5L91.5 33.5', 'M60 65L100 25')
+
 /** Marks the theme that shows, on its picture: a longer label would be cut short. */
 const MARK = `<rect x="3" y="3" width="314" height="174" rx="31" fill="none" stroke="#fff" stroke-width="6"/><circle cx="42" cy="42" r="22" fill="#fff"/><path d="M31 42.5l8 8 14-16" fill="none" stroke="#111318" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>`
 
@@ -15,11 +18,23 @@ type Tile = { name: string; label: string; face: string }
 const OFF_TILE: Tile = { name: 'off', label: 'Off', face: OFF }
 const TILES: readonly Tile[] = Object.entries(THEMES).map(([name, { label, face }]) => ({ name, label, face }))
 
-/** What stands above the input while the picker is closed: a button that names what shows, and opens it. */
-export function pickerButton({ Box, Button }: DesktopElements, current: string, open: () => void): Drawing {
+/**
+ * What stands above the input while the picker is closed: a button that shows and names the theme, and opens it.
+ *
+ * The app draws a button with a picture in it as a tall card. So it is a plain one, and the Box is
+ * the button to the eye: its border is there for the round corners alone.
+ */
+export function pickerButton({ Box, Button, Svg, Text }: DesktopElements, current: string, open: () => void): Drawing {
+  const theme = THEMES[current]
+  const label = `Background: ${theme?.label ?? 'Off'}`
   return (
     <Box>
-      <Button key="open" label={`◐ Background: ${THEMES[current]?.label ?? 'Off'}`} onPress={open} />
+      <Button key="open" label={label} plain onPress={open}>
+        <Box alignItems="center" gap="sm" paddingX="md" paddingY="xs" backgroundColor="#ffffff1f" borderStyle="single" borderColor="#ffffff00">
+          <Svg source={tile(theme?.face ?? SMALL_OFF, '')} alt="" width={28} height={16} />
+          <Text>{label}</Text>
+        </Box>
+      </Button>
     </Box>
   )
 }

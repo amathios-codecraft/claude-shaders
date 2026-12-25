@@ -135,12 +135,15 @@ test('a session starts at Off, then switches to its theme', async ($, on) => {
   const label = async () => (await ui.find({ key: 'open' }))?.props.label
   await clock.advance(SETTLE_MS - 1)
   expect(themes).toHaveLength(0)
-  expect(await label()).toBe('◐ Background: Off')
+  expect(await label()).toBe('Background: Off')
+  const picture = async () => String((await ui.find({ type: 'Svg' }))?.props.source)
+  const off = await picture()
   await clock.advance(1)
   await clock.settle()
   expect(themes).toHaveLength(1)
   expect(themes.at(-1)).toMatchObject({ backdrop: { scene: 'flame' } })
-  expect(await label()).toBe('◐ Background: Flame')
+  expect(await label()).toBe('Background: Flame')
+  expect(await picture()).not.toBe(off)
   await ui.unmount()
 })
 
@@ -294,7 +297,8 @@ test('/shader opens a picker above the input, and a click switches', async ($, o
   await start($, clock)
   const ui = await band($)
   const pictures = async () => (await ui.findAll({ type: 'Svg' })).length
-  expect(await pictures()).toBe(0)
+  // The button has one of its own.
+  expect(await pictures()).toBe(1)
 
   expect((await run($, '')).text).toBe(undefined)
   await clock.settle()
@@ -315,7 +319,7 @@ test('/shader opens a picker above the input, and a click switches', async ($, o
 
   await ui.press({ key: 'close' })
   await clock.settle()
-  expect(await pictures()).toBe(0)
+  expect(await pictures()).toBe(1)
   await ui.unmount()
 })
 
@@ -348,7 +352,7 @@ test('the button above the input names the theme, and opens the picker while Cla
   await start($, clock)
   const ui = await band($)
   const label = async () => (await ui.find({ key: 'open' }))?.props.label
-  expect(await label()).toBe('◐ Background: Aurora')
+  expect(await label()).toBe('Background: Aurora')
   await $.turn.start({ text: 'hello', ...TURN })
 
   await ui.press({ key: 'open' })
@@ -360,7 +364,7 @@ test('the button above the input names the theme, and opens the picker while Cla
   expect(themes.at(-1)).toMatchObject({ backdrop: { scene: 'wind' } })
   await ui.press({ key: 'close' })
   await clock.settle()
-  expect(await label()).toBe('◐ Background: Wind')
+  expect(await label()).toBe('Background: Wind')
 
   // Off keeps the button: it is the way back.
   await ui.press({ key: 'open' })
@@ -369,7 +373,7 @@ test('the button above the input names the theme, and opens the picker while Cla
   await clock.settle()
   await ui.press({ key: 'close' })
   await clock.settle()
-  expect(await label()).toBe('◐ Background: Off')
+  expect(await label()).toBe('Background: Off')
   await ui.unmount()
 })
 

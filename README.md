@@ -56,7 +56,7 @@ To remove it, take the folder out again.
 
 ## Use
 
-- The **◐ Background** button above the message box names the theme that shows. Click it for a row of theme pictures, and click one to switch. **Off** stays on the left, and the themes scroll sideways beside it. The row stays until you close it.
+- The **Background** button above the message box shows and names the theme. Click it for a row of theme pictures, and click one to switch. **Off** stays on the left, and the themes scroll sideways beside it. The row stays until you close it.
 - `/shader` opens the same row. If that space is collapsed or busy, you get a text list instead.
 - `/shader flame` picks one. The start of a name is enough: `/shader hor`.
 - `/shader next` moves to the next one. So does **Next background** in the right-click menu, on the text of a message, away from links, code and selected text. The app offers nothing of a mod's on empty space.
