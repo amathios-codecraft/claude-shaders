@@ -15,6 +15,12 @@ const v = values({
   agents: [0, 4],
 })
 
+/**
+ * The message box: left, bottom, right, top, each 0 to 1. The app doesn't say where it is to a scene that
+ * starts while a question or a menu is open, and all four are 0: then it is where the box mostly stands.
+ */
+const messageBox = () => vec4(mix(vec4(0.27, 0.04, 0.73, 0.15), composer, step(0.001, composer.z)))
+
 const LONG_AGO = 9
 /** Seconds since the last frame, but never a leap. */
 const tick = () => min(dt, 0.05)
@@ -102,7 +108,7 @@ const leaving = () => -0.3 * log(1 - clamp(-v.error, 0, 0.99))
 /** How open the scene is, 0 to 1: `time` starts with it. */
 const open = () => min(smoothstep(0.1, 1.5, time), 1 - smoothstep(0, 0.8, leaving()))
 /** How far a spot is from the top of the message box, in window heights. */
-const fromBox = (uv: vec2) => length(vec2((uv - vec2((composer.x + composer.z) * 0.5, composer.w)) * vec2(aspect(), 1)))
+const fromBox = (uv: vec2) => length(vec2((uv - vec2((messageBox().x + messageBox().z) * 0.5, messageBox().w)) * vec2(aspect(), 1)))
 /** 1 where the scene shows, 0 where it is gone or yet to come. Things drawn over a view ask it too. */
 const shows = (uv: vec2) => {
   const edge = open() * 1.75
@@ -171,13 +177,13 @@ const view = picture(p => {
   const lb = pow(water(vec2(at / 2000 + vec2(3.7, 1.9)), pace * 0.045 + 61), 5)
   let lit = clamp(0.7 * la + 0.7 * lb, 0, 1)
 
-  const box = vec2((composer.x + composer.z) * 0.5 * size.x, (1 - composer.w) * size.y)
+  const box = vec2((messageBox().x + messageBox().z) * 0.5 * size.x, (1 - messageBox().w) * size.y)
   const seed = hash(vec2(floor(heart / 7)))
   // A tool call lights a ring of hexes that runs out from the message box.
   const ring = bump(length(vec2(heart - box)) - 60 - k.y * size.y * 1.05, 95) * smoothstep(1.1, 0.55, k.y)
   // Writing: hexes over the box light up, one here, one there, and it climbs.
   const over = (box.y - heart.y) / size.y
-  const column = smoothstep(composer.x * size.x - 120, composer.x * size.x + 60, heart.x) * smoothstep(composer.z * size.x + 120, composer.z * size.x - 60, heart.x)
+  const column = smoothstep(messageBox().x * size.x - 120, messageBox().x * size.x + 60, heart.x) * smoothstep(messageBox().z * size.x + 120, messageBox().z * size.x - 60, heart.x)
   const climb = pow(0.5 + 0.5 * sin(over * 9 - time * 1.5 + seed * 2.2), 4)
   const written = m.y * column * smoothstep(-0.02, 0.05, over) * exp(-max(over, 0) * 2.2) * climb
   lit = clamp(lit + ring * 0.75 + written * 0.8 + swell * 0.45 + 0.12 * v.done + 0.14 * m.z + 0.1 * m.w, 0, 1.15)

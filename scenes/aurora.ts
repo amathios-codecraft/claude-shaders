@@ -61,9 +61,9 @@ const view = picture(p => {
   c = vec3(c + low * 0.7 * exp(-squared((y - 0.24) * 5)) * (0.05 + 0.09 * strength + 0.16 * swell))
 
   // Where words come from: the top edge of the message box.
-  const left = composer.x * aspect()
-  const right = composer.z * aspect()
-  const from = vec2((left + right) * 0.5, composer.w)
+  const left = messageBox().x * aspect()
+  const right = messageBox().z * aspect()
+  const from = vec2((left + right) * 0.5, messageBox().w)
   const above = y - from.y
 
   // Writing lifts slow streaks of light off the box.

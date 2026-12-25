@@ -76,9 +76,9 @@ const curl: Buffer = buffer({ scale: 0.135, float: 16 }, p => {
 
 /** Where writing sets out: just over the message box, in uneven jets. */
 const plume = (uv: vec2) => {
-  const across = smoothstep(composer.x - 0.02, composer.x + 0.05, uv.x) * smoothstep(composer.z + 0.02, composer.z - 0.05, uv.x)
+  const across = smoothstep(messageBox().x - 0.02, messageBox().x + 0.05, uv.x) * smoothstep(messageBox().z + 0.02, messageBox().z - 0.05, uv.x)
   const jets = smoothstep(0.42, 0.75, churn(vec2(uv.x * 13, 0.5), time * 0.5))
-  return across * jets * bump(uv.y - composer.w - 0.015, 0.035)
+  return across * jets * bump(uv.y - messageBox().w - 0.015, 0.035)
 }
 
 /** The speed, carried by itself, then pushed by every force. */

@@ -12,6 +12,12 @@ const v = values({
   agents: [0, 4],
 })
 
+/**
+ * The message box: left, bottom, right, top, each 0 to 1. The app doesn't say where it is to a scene that
+ * starts while a question or a menu is open, and all four are 0: then it is where the box mostly stands.
+ */
+const messageBox = () => vec4(mix(vec4(0.27, 0.04, 0.73, 0.15), composer, step(0.001, composer.z)))
+
 const LONG_AGO = 9
 /** Seconds since the last frame, but never a leap. */
 const tick = () => min(dt, 0.05)

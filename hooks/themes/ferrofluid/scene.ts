@@ -15,6 +15,12 @@ const v = values({
   agents: [0, 4],
 })
 
+/**
+ * The message box: left, bottom, right, top, each 0 to 1. The app doesn't say where it is to a scene that
+ * starts while a question or a menu is open, and all four are 0: then it is where the box mostly stands.
+ */
+const messageBox = () => vec4(mix(vec4(0.27, 0.04, 0.73, 0.15), composer, step(0.001, composer.z)))
+
 const LONG_AGO = 9
 /** Seconds since the last frame, but never a leap. */
 const tick = () => min(dt, 0.05)
@@ -102,7 +108,7 @@ const leaving = () => -0.3 * log(1 - clamp(-v.error, 0, 0.99))
 /** How open the scene is, 0 to 1: `time` starts with it. */
 const open = () => min(smoothstep(0.1, 1.5, time), 1 - smoothstep(0, 0.8, leaving()))
 /** How far a spot is from the top of the message box, in window heights. */
-const fromBox = (uv: vec2) => length(vec2((uv - vec2((composer.x + composer.z) * 0.5, composer.w)) * vec2(aspect(), 1)))
+const fromBox = (uv: vec2) => length(vec2((uv - vec2((messageBox().x + messageBox().z) * 0.5, messageBox().w)) * vec2(aspect(), 1)))
 /** 1 where the scene shows, 0 where it is gone or yet to come. Things drawn over a view ask it too. */
 const shows = (uv: vec2) => {
   const edge = open() * 1.75
@@ -199,9 +205,9 @@ const curl: Buffer = buffer({ scale: 0.135, float: 16 }, p => {
 
 /** Where writing sets out: just over the message box, in uneven jets. */
 const plume = (uv: vec2) => {
-  const across = smoothstep(composer.x - 0.02, composer.x + 0.05, uv.x) * smoothstep(composer.z + 0.02, composer.z - 0.05, uv.x)
+  const across = smoothstep(messageBox().x - 0.02, messageBox().x + 0.05, uv.x) * smoothstep(messageBox().z + 0.02, messageBox().z - 0.05, uv.x)
   const jets = smoothstep(0.42, 0.75, churn(vec2(uv.x * 13, 0.5), time * 0.5))
-  return across * jets * bump(uv.y - composer.w - 0.015, 0.035)
+  return across * jets * bump(uv.y - messageBox().w - 0.015, 0.035)
 }
 
 /** The speed, carried by itself, then pushed by every force. */

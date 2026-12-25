@@ -9,7 +9,7 @@ const leaving = () => -0.3 * log(1 - clamp(-v.error, 0, 0.99))
 /** How open the scene is, 0 to 1: `time` starts with it. */
 const open = () => min(smoothstep(0.1, 1.5, time), 1 - smoothstep(0, 0.8, leaving()))
 /** How far a spot is from the top of the message box, in window heights. */
-const fromBox = (uv: vec2) => length(vec2((uv - vec2((composer.x + composer.z) * 0.5, composer.w)) * vec2(aspect(), 1)))
+const fromBox = (uv: vec2) => length(vec2((uv - vec2((messageBox().x + messageBox().z) * 0.5, messageBox().w)) * vec2(aspect(), 1)))
 /** 1 where the scene shows, 0 where it is gone or yet to come. Things drawn over a view ask it too. */
 const shows = (uv: vec2) => {
   const edge = open() * 1.75

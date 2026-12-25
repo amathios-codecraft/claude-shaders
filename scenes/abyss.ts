@@ -16,9 +16,9 @@ const view = picture(p => {
   const drift = time * 0.035 + f.x
 
   // The top edge of the message box, where words set out from.
-  const left = composer.x * aspect()
-  const right = composer.z * aspect()
-  const above = y - composer.w
+  const left = messageBox().x * aspect()
+  const right = messageBox().z * aspect()
+  const above = y - messageBox().w
   const column = smoothstep(left - 0.12, left + 0.12, x) * smoothstep(right + 0.12, right - 0.12, x)
 
   // The water: teal by nature, indigo in thought.

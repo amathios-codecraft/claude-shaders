@@ -15,6 +15,12 @@ const v = values({
   agents: [0, 4],
 })
 
+/**
+ * The message box: left, bottom, right, top, each 0 to 1. The app doesn't say where it is to a scene that
+ * starts while a question or a menu is open, and all four are 0: then it is where the box mostly stands.
+ */
+const messageBox = () => vec4(mix(vec4(0.27, 0.04, 0.73, 0.15), composer, step(0.001, composer.z)))
+
 const LONG_AGO = 9
 /** Seconds since the last frame, but never a leap. */
 const tick = () => min(dt, 0.05)
@@ -102,7 +108,7 @@ const leaving = () => -0.3 * log(1 - clamp(-v.error, 0, 0.99))
 /** How open the scene is, 0 to 1: `time` starts with it. */
 const open = () => min(smoothstep(0.1, 1.5, time), 1 - smoothstep(0, 0.8, leaving()))
 /** How far a spot is from the top of the message box, in window heights. */
-const fromBox = (uv: vec2) => length(vec2((uv - vec2((composer.x + composer.z) * 0.5, composer.w)) * vec2(aspect(), 1)))
+const fromBox = (uv: vec2) => length(vec2((uv - vec2((messageBox().x + messageBox().z) * 0.5, messageBox().w)) * vec2(aspect(), 1)))
 /** 1 where the scene shows, 0 where it is gone or yet to come. Things drawn over a view ask it too. */
 const shows = (uv: vec2) => {
   const edge = open() * 1.75
@@ -135,8 +141,8 @@ const air = buffer({ scale: 0.4, float: 16 }, p => {
   const r = max(length(d), 0.0001)
   const seen = vec2(core + d * (1 - HOLE * HOLE * (1.9 + 1.3 * mood.at(vec2(0)).x) / (r * r + 0.002)))
   const dust = 0.6 * noise(vec2(seen * 2.1 + vec2(drift * 0.3, 3))) + 0.4 * noise(vec2(seen * 5.3 + 9))
-  const climb = clamp((at.y - composer.w) / max(core.y - composer.w, 0.05), 0, 1)
-  const stem = at.x - (core.x - (composer.x + composer.z) * 0.5 * aspect()) * climb * climb
+  const climb = clamp((at.y - messageBox().w) / max(core.y - messageBox().w, 0.05), 0, 1)
+  const stem = at.x - (core.x - (messageBox().x + messageBox().z) * 0.5 * aspect()) * climb * climb
   const threads = 0.5 * noise(vec2(stem * 23, at.y * 2.2 - time * 0.45)) + 0.5 * noise(vec2(stem * 57 + 9, at.y * 3.4 - time * 0.7))
   // A tool call: a star falls in from the left, its tail behind it.
   const age = marks.at(vec2(0)).y
@@ -175,9 +181,9 @@ const view = picture(p => {
   const drift = time * 0.035 + f.x
 
   // The top edge of the message box, where words and tools set out from.
-  const left = composer.x * aspect()
-  const right = composer.z * aspect()
-  const from = vec2((left + right) * 0.5, composer.w)
+  const left = messageBox().x * aspect()
+  const right = messageBox().z * aspect()
+  const from = vec2((left + right) * 0.5, messageBox().w)
   const above = y - from.y
   const column = smoothstep(left - 0.12, left + 0.12, x) * smoothstep(right + 0.12, right - 0.12, x)
 
