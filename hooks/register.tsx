@@ -11,6 +11,8 @@ const STORE_PICK = 'pick'
 const LEAVE_MS = 850
 /** The app plays nothing of a new theme for this long. */
 const START_MS = 1000
+/** How long a session stays at Off first: a scene that starts while the app still loads can come up corrupted. */
+const SETTLE_MS = 3000
 
 /** What shows in this session, and the settings' theme that /shader picks over. */
 type Shown = {
@@ -21,6 +23,8 @@ type Shown = {
   since: number
   /** The closing under way: another object for each one. */
   leaving: object | undefined
+  /** Still at Off as the session starts, and nothing was picked meanwhile. */
+  isSettling: boolean
   readonly configured: string | undefined
 }
 
@@ -69,6 +73,7 @@ async function swap($: EngineInterface, shown: Shown) {
 
 async function choose($: EngineInterface, shown: Shown, name: string) {
   shown.theme = name
+  shown.isSettling = false
   const pick: Pick = { theme: name, over: shown.configured ?? null }
   // The picker's mark and the right-click row move at once, and saving holds nothing up.
   $.ui.invalidate('ui.render')
@@ -77,7 +82,7 @@ async function choose($: EngineInterface, shown: Shown, name: string) {
 
 export const register: Register = (on, options) => {
   const configured = typeof options.theme === 'string' ? options.theme : undefined
-  const shown: Shown = { theme: chosen(undefined, configured), standing: 'off', since: 0, leaving: undefined, configured }
+  const shown: Shown = { theme: 'off', standing: 'off', since: 0, leaving: undefined, isSettling: true, configured }
   // Both are wired once the session starts, when there is a clock and a screen.
   const host: Host = { after: () => {}, changed: () => {} }
   const mood = new Mood(host)
@@ -90,14 +95,20 @@ export const register: Register = (on, options) => {
     host.changed = () => {
       if (shown.theme !== 'off') $.ui.invalidate('ui.render')
     }
-    shown.theme = chosen(await $.store.get(STORE_PICK), configured)
+    const theme = chosen(await $.store.get(STORE_PICK), configured)
     await $.command.register({
       name: COMMAND,
       description: 'Pick the living background, or turn it off',
       argumentHint: '[theme|next|on|off]',
       immediate: true,
     })
-    if (shown.theme !== 'off') await put($, shown)
+    // Then it is a switch from Off like any other.
+    $.clock.after(SETTLE_MS, () => {
+      if (!shown.isSettling) return
+      shown.isSettling = false
+      shown.theme = theme
+      return swap($, shown)
+    })
     return next(e)
   })
 

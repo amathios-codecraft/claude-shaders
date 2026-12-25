@@ -29,7 +29,15 @@ function engine(on: On, stored: Record<string, unknown> = {}) {
   return { clock, themes }
 }
 
-const start = ($: Engine) => $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+type Clock = ReturnType<typeof mock.clock>
+
+/** A session stays at Off for its first seconds. */
+const SETTLE_MS = 3000
+const begin = ($: Engine) => $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+const start = async ($: Engine, clock: Clock) => {
+  await begin($)
+  await clock.advance(SETTLE_MS)
+}
 
 const mount = ($: Engine, plugin = PLUGIN) =>
   $.ui.mount({
@@ -58,7 +66,7 @@ test('the backdrop follows a turn from thought to answer', async ($, on) => {
     yield { kind: 'text', index: 1, text: 'Hi' } as never
     return { turnId: e.turnId, index: e.index, answer: 'Hi', toolUses: [], stopReason: 'end_turn', usage: null }
   })
-  await start($)
+  await start($, clock)
   const ui = await mount($)
   const values = async () => (await ui.find({ type: 'Shader' }))?.props.values as Record<string, number>
   expect(await values()).toMatchObject({ think: 0, write: 0, done: 0 })
@@ -91,7 +99,7 @@ test('the backdrop follows a turn from thought to answer', async ($, on) => {
 
 test('a permission prompt and a failed turn show', async ($, on) => {
   const { clock } = engine(on)
-  await start($)
+  await start($, clock)
   const ui = await mount($)
   const values = async () => (await ui.find({ type: 'Shader' }))?.props.values
   await $.turn.start({ text: 'hello', ...TURN })
@@ -106,8 +114,8 @@ test('a permission prompt and a failed turn show', async ($, on) => {
 })
 
 test('/shader lists, turns off, turns on, and remembers', async ($, on) => {
-  const { themes } = engine(on)
-  await start($)
+  const { clock, themes } = engine(on)
+  await start($, clock)
   expect(themes).toHaveLength(1)
   expect((await run($, '')).text).toMatch(/▸ aurora/)
   expect((await run($, 'nope')).text).toMatch(/No theme called "nope"/)
@@ -119,9 +127,37 @@ test('/shader lists, turns off, turns on, and remembers', async ($, on) => {
   expect(themes.at(-1)).toMatchObject({ backdrop: { scene: 'aurora' } })
 })
 
+test('a session starts at Off, then switches to its theme', async ($, on) => {
+  const { clock, themes } = engine(on, { pick: { theme: 'flame', over: 'aurora' } })
+  emptyBand(on)
+  await begin($)
+  const ui = await band($)
+  const label = async () => (await ui.find({ key: 'open' }))?.props.label
+  await clock.advance(SETTLE_MS - 1)
+  expect(themes).toHaveLength(0)
+  expect(await label()).toBe('◐ Background: Off')
+  await clock.advance(1)
+  await clock.settle()
+  expect(themes).toHaveLength(1)
+  expect(themes.at(-1)).toMatchObject({ backdrop: { scene: 'flame' } })
+  expect(await label()).toBe('◐ Background: Flame')
+  await ui.unmount()
+})
+
+for (const [name, sets] of [['wind', 1], ['off', 0]] as const) {
+  test(`a pick in the first seconds stands: ${name}`, async ($, on) => {
+    const { clock, themes } = engine(on)
+    await begin($)
+    await run($, name)
+    await clock.advance(SETTLE_MS * 2)
+    expect(themes).toHaveLength(sets)
+    if (sets > 0) expect(themes.at(-1)).toMatchObject({ backdrop: { scene: name } })
+  })
+}
+
 test('a session that was turned off sets no theme', async ($, on) => {
-  const { themes } = engine(on, { pick: { theme: 'off', over: 'aurora' } })
-  await start($)
+  const { clock, themes } = engine(on, { pick: { theme: 'off', over: 'aurora' } })
+  await start($, clock)
   expect(themes).toHaveLength(0)
 })
 
@@ -131,7 +167,7 @@ test('a right click on bare ground moves to the next theme', async ($, on) => {
     const { Text } = $.ui.resolve(e)
     return <Text>engine</Text>
   })
-  await start($)
+  await start($, clock)
   const open = (props: object) =>
     $.ui.mount({ plugin: PLUGIN, component: 'ContextMenu', requestId: 'menu', surface: 'desktop', props })
 
@@ -158,15 +194,15 @@ test('a build that takes no sound still gets the look', async ($, on) => {
   on('command.register', () => ({ value: { command: 'shader' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   mock.store(on)
-  mock.clock(on)
-  await start($)
+  const clock = mock.clock(on)
+  await start($, clock)
   expect(seen.at(-1)?.sound).toBe(undefined)
   expect(seen.at(-1)).toMatchObject({ backdrop: { scene: 'aurora' } })
 })
 
 test('a scene closes before the next theme is set, and before Off', async ($, on) => {
   const { clock, themes } = engine(on)
-  await start($)
+  await start($, clock)
   const ui = await mount($)
   const error = async () => ((await ui.find({ type: 'Shader' }))?.props.values as Record<string, number>).error
   await clock.advance(5000)
@@ -209,8 +245,8 @@ test('a scene closes before the next theme is set, and before Off', async ($, on
 })
 
 test('every theme draws its own shader over its own still', async ($, on) => {
-  engine(on)
-  await start($)
+  const { clock } = engine(on)
+  await start($, clock)
   const stills = new Set<unknown>()
   for (const scene of Object.keys(THEMES)) {
     const ui = await $.ui.mount({
@@ -255,7 +291,7 @@ const emptyBand = (on: On) =>
 test('/shader opens a picker above the input, and a click switches', async ($, on) => {
   const { clock, themes } = engine(on)
   emptyBand(on)
-  await start($)
+  await start($, clock)
   const ui = await band($)
   const pictures = async () => (await ui.findAll({ type: 'Svg' })).length
   expect(await pictures()).toBe(0)
@@ -286,7 +322,7 @@ test('/shader opens a picker above the input, and a click switches', async ($, o
 test('the picker stays open while Claude works, and a click there switches at once', async ($, on) => {
   const { clock, themes } = engine(on)
   emptyBand(on)
-  await start($)
+  await start($, clock)
   const ui = await band($)
   const isOpen = async () => (await ui.find({ key: 'close' })) !== undefined
   // The app queues what is typed while Claude works: two in a row still open it.
@@ -309,7 +345,7 @@ test('the picker stays open while Claude works, and a click there switches at on
 test('the button above the input names the theme, and opens the picker while Claude works', async ($, on) => {
   const { clock, themes } = engine(on)
   emptyBand(on)
-  await start($)
+  await start($, clock)
   const ui = await band($)
   const label = async () => (await ui.find({ key: 'open' }))?.props.label
   expect(await label()).toBe('◐ Background: Aurora')
@@ -341,7 +377,7 @@ for (const props of [{ isCollapsed: true }, { hasSurvey: true }]) {
   test(`/shader lists the themes when the picker can't be seen: ${Object.keys(props)}`, async ($, on) => {
     const { clock } = engine(on)
     emptyBand(on)
-    await start($)
+    await start($, clock)
     const ui = await band($, props)
     expect((await run($, '')).text).toMatch(/▸ aurora/)
     await clock.settle()
@@ -361,7 +397,7 @@ const neighbour: Register = on => {
 test("the picker shares the space with another mod's row", { plugins: [{ name: 'neighbour', register: neighbour }] }, async ($, on) => {
   const { clock } = engine(on)
   emptyBand(on)
-  await start($)
+  await start($, clock)
   const ui = await band($)
   await run($, '')
   await clock.settle()
@@ -388,7 +424,7 @@ test('a switch waits for neither the save nor the app', async ($, on) => {
   })
   const clock = mock.clock(on)
   emptyBand(on)
-  await start($)
+  await start($, clock)
   const ui = await band($)
   await run($, '')
   await clock.settle()

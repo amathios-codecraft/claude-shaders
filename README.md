@@ -62,6 +62,7 @@ To remove it, take the folder out again.
 - `/shader next` moves to the next one. So does **Next background** in the right-click menu, on the text of a message, away from links, code and selected text. The app offers nothing of a mod's on empty space.
 - While Claude works, the app holds typed commands back until a pause. Clicks aren't held: use the button.
 - On a switch the old scene closes into the message box and the new one opens out of it. The app needs a second or two to start a new shader, and the dark moment between them covers that. **Off** closes the same way.
+- A session starts at **Off** for three seconds while the app loads, then the background opens in the same way.
 - `/shader off` and `/shader on` switch it. The choice is remembered for new sessions.
 - **Background theme** in the settings menu sets the default.
 

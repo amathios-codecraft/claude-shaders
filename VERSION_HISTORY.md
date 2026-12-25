@@ -2,6 +2,7 @@
 
 ## 0.8.0 — 2026-12-25
 - Add a button above the message box that names the background and opens the picker, even while Claude works
+- Start each session at Off for three seconds, then open the background with the usual animation, as a scene could come up corrupted while the app was still loading
 - Take "Choose a background" out of the right-click menu, which the app never offers on empty space
 
 ## 0.7.2 — 2026-12-24
