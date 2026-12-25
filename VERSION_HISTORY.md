@@ -1,5 +1,9 @@
 # Version History
 
+## 0.8.0 — 2026-12-25
+- Add a button above the message box that names the background and opens the picker, even while Claude works
+- Take "Choose a background" out of the right-click menu, which the app never offers on empty space
+
 ## 0.7.2 — 2026-12-24
 - Bring back the look Galaxies had in 0.6.0, and keep only the clearer panels
 - Make a dozen themes cheaper to draw without changing how they look, so the app blurs them less when the graphics chip is busy
