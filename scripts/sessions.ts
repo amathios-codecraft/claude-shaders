@@ -1,9 +1,13 @@
 /**
  * Draws the README's example sessions to docs/sessions/: `bun run sessions [theme ...]`.
+ * With `--move` it records them instead, to preview/sessions/: the scene plays for four seconds
+ * behind the still conversation, and the end fades into the start. That takes ffmpeg. The README
+ * shows them from the `media` branch, so nobody downloads them with the mod.
  * The scenes, colors and glass are the mod's own, played on the graphics card in a browser
  * nobody sees. The conversations are made up, and the app around them is a likeness.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import type { Page } from 'playwright-core'
 
 import type { Signals } from '../hooks/mood'
 import { OFF } from '../hooks/picker'
@@ -25,6 +29,10 @@ type Session = {
   before: number
   project: string
   isPicking?: boolean
+  /** Seconds into a recording at which a tool call starts. */
+  beats?: readonly number[]
+  /** Where a recording starts instead, for a moment that is over too soon. */
+  from?: number
   /** You ask, Claude answers. `.steps` is a line of finished work, `.now` what goes on. */
   talk: string
 }
@@ -41,7 +49,7 @@ const SESSIONS: Record<string, Session> = {
 <p>Both belong in <code>src/map/markers.ts</code>. The trails themselves are already quick, so I’d leave those as they are. Once the markers are grouped, the map should</p>`,
   },
   flame: {
-    signals: { done: 1 }, after: 2.4, before: 16, project: 'recipe-box',
+    signals: { done: 1 }, after: 2.4, from: 8, before: 16, project: 'recipe-box',
     talk: `<p class="you">Add a button that scales a recipe for more people</p>
 <p class="steps">Edited 3 files, ran the tests ›</p>
 <p>Each recipe now has a <b>Serves</b> control, and the amounts change as you press + or −.</p>
@@ -51,7 +59,7 @@ const SESSIONS: Record<string, Session> = {
 <p>All <b>48 tests</b> pass, and I added 6 for the rounding. Oven time doesn’t scale, so the page says that beside it.</p>`,
   },
   hexes: {
-    signals: { tool: 1, pulse: 1 }, after: 0.75, before: 16, project: 'garden-api',
+    signals: { tool: 1, pulse: 1 }, after: 0.75, from: 5, beats: [0.4, 2.2], before: 16, project: 'garden-api',
     talk: `<p class="you">The nightly backup failed. Can you find out why?</p>
 <p>I’ll start with the log from last night, then check the disk.</p>
 <p class="steps">Read the backup log ›</p>
@@ -92,22 +100,67 @@ const SESSIONS: Record<string, Session> = {
   },
 }
 
+/** How a recording runs: frames a second, how many, and how many of them the end fades over. */
+const [FPS, FRAMES, FADE] = [15, 60, 15]
+
 /** Runs in the page: plays the scene up to its moment, and puts it behind everything. */
 async function paint({ program, rest, signals, before, after, width, height, composer }: any): Promise<string> {
   const { player } = await import('/player.js' as string)
   const toy = player(program, { window: [width, height], composer, width, height })
-  const run = (seconds: number, values: object) => {
+  const canvas = document.querySelector('canvas')!.getContext('2d')!
+  const picture = new ImageData(width, height)
+  const first: ImageBitmap[] = []
+  const page = window as any
+  page.run = (seconds: number, values: object) => {
     const steps = Math.max(1, Math.round(seconds * 30))
     for (let i = 0; i < steps; i++) toy.step(1 / 30, values, i === steps - 1)
   }
-  run(before, rest)
-  run(after, { ...rest, ...signals })
-  const rgb: Uint8Array = toy.read()
-  const picture = new ImageData(width, height)
-  for (let i = 0; i < width * height; i++) picture.data.set([rgb[i * 3]!, rgb[i * 3 + 1]!, rgb[i * 3 + 2]!, 255], i * 4)
-  const canvas = document.querySelector('canvas')!
-  canvas.getContext('2d')!.putImageData(picture, 0, 0)
+  page.show = () => {
+    const rgb: Uint8Array = toy.read()
+    const to = picture.data
+    for (let i = 0, j = 0; i < to.length; i += 4, j += 3) {
+      to[i] = rgb[j]!
+      to[i + 1] = rgb[j + 1]!
+      to[i + 2] = rgb[j + 2]!
+      to[i + 3] = 255
+    }
+    canvas.putImageData(picture, 0, 0)
+  }
+  page.keep = async () => void first.push(await createImageBitmap(picture))
+  /** Lays a frame kept from the start over the one that shows. */
+  page.fade = (at: number, share: number) => {
+    canvas.globalAlpha = share
+    canvas.drawImage(first[at]!, 0, 0)
+    canvas.globalAlpha = 1
+  }
+  page.run(before, rest)
+  page.run(after, { ...rest, ...signals })
+  page.show()
   return toy.card
+}
+
+/** Records the scene that shows, as a loop: the frames that run past its end fade into its first ones. */
+async function record(page: Page, { signals, beats = [] }: Session, path: string): Promise<void> {
+  // Not libwebp_anim: it leaves out small changes between frames, and dark gradients break into blocks.
+  const to = Bun.spawn(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-framerate', `${FPS}`, '-c:v', 'png', '-i', '-',
+    '-vf', 'scale=1000:-2:flags=lanczos', '-c:v', 'libwebp', '-quality', '80', '-compression_level', '4', '-loop', '0', path], { stdin: 'pipe', stderr: 'inherit' })
+  // A tool call is told by the pulse turning over, whichever way.
+  const pulse = (time: number) => ((signals.pulse ?? 0) + beats.filter(beat => time >= beat).length) % 2
+  for (let i = 0; i < FRAMES + FADE; i++) {
+    const values = { ...REST, ...signals, pulse: pulse(i / FPS) }
+    const past = i - FRAMES
+    await page.evaluate(async ({ values, seconds, isFirst, past, share }) => {
+      const page = window as any
+      page.run(seconds, values)
+      page.show()
+      if (isFirst) await page.keep()
+      if (past >= 0) page.fade(past, share)
+    }, { values, seconds: 1 / FPS, isFirst: i < FADE, past, share: (past + 1) / (FADE + 1) })
+    // The loop starts where the fade ends.
+    if (i >= FADE) to.stdin.write(await page.screenshot({ type: 'png' }))
+  }
+  await to.stdin.end()
+  if (await to.exited !== 0) throw new Error('ffmpeg could not write the recording')
 }
 
 function html(name: string, { project, talk, isPicking = false }: Session, colors: Record<string, string>): string {
@@ -149,10 +202,12 @@ code { font: 14px "Noto Sans Mono", "DejaVu Sans Mono", monospace; padding: 1px 
 }
 
 const root = new URL('..', import.meta.url).pathname
-const named = process.argv.slice(2)
+const isMoving = process.argv.includes('--move')
+const named = process.argv.slice(2).filter(word => word !== '--move')
+const out = `${root}${isMoving ? 'preview' : 'docs'}/sessions`
 const { page, close } = await open()
 try {
-  mkdirSync(`${root}docs/sessions`, { recursive: true })
+  mkdirSync(out, { recursive: true })
   await page.setViewportSize({ width: WIDTH, height: HEIGHT })
   for (const name of named.length > 0 ? named : Object.keys(SESSIONS)) {
     const session = SESSIONS[name]
@@ -163,9 +218,10 @@ try {
     await page.setContent(html(name, session, { ...theme.anchors, accent }))
     const card = await page.evaluate(paint, {
       program: compile(readFileSync(`${root}hooks/themes/${name}/scene.ts`, 'utf8')),
-      rest: REST, signals: session.signals, before: session.before, after: session.after, width: WIDTH, height: HEIGHT, composer: COMPOSER,
+      rest: REST, signals: session.signals, before: session.before, after: isMoving ? session.from ?? session.after : session.after, width: WIDTH, height: HEIGHT, composer: COMPOSER,
     })
-    writeFileSync(`${root}docs/sessions/${name}.jpg`, await page.screenshot({ type: 'jpeg', quality: 88 }))
+    if (isMoving) await record(page, session, `${out}/${name}.webp`)
+    else writeFileSync(`${out}/${name}.jpg`, await page.screenshot({ type: 'jpeg', quality: 88 }))
     console.log(`${name}: drawn on ${card}`)
   }
 } finally {
