@@ -1,6 +1,6 @@
 {
   "name": "living-shaders",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "A living shader behind the Claude desktop app that reacts as Claude thinks, writes, uses tools, fails or finishes.",
   "author": { "name": "Nikon" },
   "userConfig": {

@@ -1,5 +1,10 @@
 # Version History
 
+## 0.8.1 — 2026-12-25
+- Install the mod from its repository, by giving Claude the URL, in the app, or with two commands
+- Show six example sessions in the README, drawn by the mod's own shaders
+- Move the notes for developers out of the README to a page of their own
+
 ## 0.8.0 — 2026-12-25
 - Add a button above the message box that shows and names the background, and opens the picker, even while Claude works
 - Start each session at Off for three seconds, then open the background with the usual animation, as a scene could come up corrupted while the app was still loading
