@@ -1,8 +1,61 @@
 # Living Shaders
 
-A living background for the Claude desktop app. A shader plays across the whole window, behind the app's frosted panels, and follows what Claude is doing. You can tell at a glance whether it is thinking, needs you, failed or finished.
+A living background for the Claude desktop app. A shader plays across the whole window, behind frosted glass, and follows what Claude is doing. You can tell at a glance whether it is thinking, needs you, failed or finished.
 
-It is an official-style mod: it patches nothing in the app, and it never stores or sends any text. It only reads what kind of thing is happening.
+There are **19 themes**, all dark. You switch them with a button above the message box.
+
+<table>
+<tr><td width="50%"><img src="docs/sessions/aurora.jpg" alt="An example session over the Aurora theme"><br><b>Aurora</b>: light rains up from the message box while Claude writes</td><td width="50%"><img src="docs/sessions/flame.jpg" alt="An example session over the Flame theme"><br><b>Flame</b>: golden fire when the answer is ready</td></tr>
+<tr><td width="50%"><img src="docs/sessions/contours.jpg" alt="An example session over the Contours theme"><br><b>Contours</b>: a living map, violet while Claude thinks</td><td width="50%"><img src="docs/sessions/hexes.jpg" alt="An example session over the Hexes theme"><br><b>Hexes</b>: a tool call runs out through the honeycomb</td></tr>
+<tr><td width="50%"><img src="docs/sessions/murmuration.jpg" alt="An example session over the Murmuration theme"><br><b>Murmuration</b>: birds at dusk while Claude rests, with the theme picker open</td><td width="50%"><img src="docs/sessions/glass.jpg" alt="An example session over the Liquid Glass theme"><br><b>Liquid Glass</b>: three subagents, each stirring the glass</td></tr>
+</table>
+
+<sub>The scenes, colors and glass are drawn by the mod's own shaders. The conversations are made up, and the window around them is a likeness of the app.</sub>
+
+## Install
+
+### Ask Claude
+
+Open a session in the Code tab of the desktop app and send:
+
+```text
+Install this mod for me: https://github.com/denq04/Claude-Shaders
+```
+
+Then start a new session. The background opens after about three seconds.
+
+### In the app
+
+Click **+** beside the message box, then **Plugins**, then **Add marketplace**. Enter `denq04/Claude-Shaders`, then add **living-shaders**.
+
+### In a terminal
+
+```bash
+claude plugin marketplace add denq04/Claude-Shaders
+```
+
+```bash
+claude plugin install living-shaders@living-shaders
+```
+
+### Update or remove
+
+```bash
+claude plugin update living-shaders@living-shaders
+```
+
+```bash
+claude plugin uninstall living-shaders@living-shaders
+```
+
+### Steps for Claude
+
+If someone gave you this page and asked you to install the mod:
+
+1. Run the two commands under **In a terminal**. Install for the user, which is the default.
+2. If there is no `claude` command, point them to **In the app**. Don't edit their settings instead.
+3. Check that `claude plugin list` shows `living-shaders` as enabled.
+4. Tell them to start a new session, and that the **Background** button above the message box switches themes.
 
 ## Themes
 
@@ -14,7 +67,7 @@ It is an official-style mod: it patches nothing in the app, and it never stores 
 | **Event Horizon** | a black hole and its blue disk | the disk turns violet | a star falls in | a moon | the disk tears, red | a jet of light |
 | **Flame** | low fire along the bottom edge | violet-edged flames | a tongue leaps up | a tongue of its own | smoke and dull red | golden fire |
 
-The rest are drawn from one real fluid, after Eternal Flow. Unseen things wander through the window, stir it and leave matter in it:
+The rest are drawn from one real fluid. Unseen things wander through the window, stir it and leave matter in it:
 
 | Theme | What the fluid looks like |
 | --- | --- |
@@ -44,16 +97,6 @@ Every theme speaks the same language:
 
 A burst of tool calls answers once a second at most, because the app stops shaders that flash.
 
-## Install
-
-Add this folder to `CLAUDE_CODE_PLUGIN_DIRS` in the `env` block of `~/.claude/settings.json`, with `:` between folders, and start a new session:
-
-```json
-{ "env": { "CLAUDE_CODE_PLUGIN_DIRS": "/path/to/Claude-Shaders" } }
-```
-
-To remove it, take the folder out again.
-
 ## Use
 
 - The **Background** button above the message box shows and names the theme. Click it for a row of theme pictures, and click one to switch. **Off** stays on the left, and the themes scroll sideways beside it. The row stays until you close it.
@@ -70,37 +113,12 @@ Each theme has three quiet sounds: an answer is ready, Claude needs you, and the
 
 Every theme is dark, and puts the session in dark mode. Under Reduce Motion, or where the shader can't play, a still picture shows instead and doesn't react.
 
-## On an NVIDIA card
+If the background looks soft, the app is lowering its sharpness to keep up with your graphics chip. On Linux laptops with a second, NVIDIA chip, see [the NVIDIA script](docs/DEVELOPING.md#sharpness-and-the-nvidia-script).
 
-On a laptop with two graphics chips the app may pick the slower one. There it starts a scene at fewer pixels, and changes how many as the chip gets busy or free, so the picture goes soft and sharp again. A scene whose weak sharpness in `claude plugin validate` is 0.75 or more is cut the least. `scripts/claude-on-nvidia.sh` starts the app on the NVIDIA card instead. Quit the app first. It moves the whole app and not just the shader, and uses more battery. It opens the app through X11, as on Wayland the app crashed at once on a laptop whose screens hang on the other chip. If it closes within 20 seconds with an error, the usual Claude opens instead. This way of starting it is untested. `--check` says what it would run without running it.
+## Good to know
 
-## Develop
+- It needs the Claude desktop app, and shows in the Code tab. It has only been run on Linux so far.
+- It uses the app's own mod system and patches nothing.
+- It sees only what kind of thing is happening, such as a tool call or an error. It never stores or sends any text.
 
-| File | What it does |
-| --- | --- |
-| `hooks/mood.ts` | Turns events into the eight numbers every shader reads |
-| `hooks/register.tsx` | The hooks and `/shader` |
-| `hooks/themes/index.ts` | The list of themes |
-| `hooks/picker.tsx` | The button above the message box, and the row of theme pictures it opens |
-| `hooks/themes/look.ts` | Builds a theme's colors, glass and sounds |
-| `hooks/themes/<name>/` | One theme: `index.tsx` is its look, `scene.ts` its shader and `still.ts` its still pictures, both written by scripts |
-| `scenes/<name>.ts` | A theme's own shader code: change this, not `scene.ts` |
-| `scenes/parts/` | Shader code that themes share. The app takes one file for each shader, so `scenes.ts` puts them together |
-| `scripts/scenes.ts` | Writes every `scene.ts`; `--check` says which are out of date |
-| `scripts/stills.ts` | Draws a theme's still pictures from its shader |
-| `scripts/preview.ts` | Plays themes on the graphics card, in a browser nobody sees |
-
-```bash
-claude plugin validate .
-claude plugin test .
-bun install
-bun run scenes && bun run preview
-```
-
-The preview writes a picture of every mood, and one sheet of them all, to `preview/<name>/`. It also checks for flashes, for how readable text is on the glass, and that no scene's particles cover more than it declares: past that the app draws none of them. Name themes to draw only those: `bun run preview flame abyss`. Its flash check approximates the app's own, which has the last word.
-
-`glass.png` shows the scene through the app's main panel, and `switch.png` shows it leaving and arriving.
-
-To add a theme, write `scenes/<name>.ts`, run `bun run scenes` and `bun run stills <name>`, copy a theme's `index.tsx`, then name it in `hooks/themes/index.ts` and in the `options` of `.claude-plugin/plugin.json`.
-
-`hooks/make-colors.js` is a copy of Claude Code's own helper. Leave it as it is, and copy it again when Claude Code updates.
+What changed in each version is in [VERSION_HISTORY.md](VERSION_HISTORY.md). To change the mod or add a theme, see [docs/DEVELOPING.md](docs/DEVELOPING.md).
