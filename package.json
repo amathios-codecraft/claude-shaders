@@ -5,6 +5,7 @@
   "scripts": {
     "preview": "bun scripts/preview.ts",
     "scenes": "bun scripts/scenes.ts",
+    "sessions": "bun scripts/sessions.ts",
     "stills": "bun scripts/stills.ts"
   },
   "devDependencies": {

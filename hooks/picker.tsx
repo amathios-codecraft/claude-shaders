@@ -2,7 +2,7 @@ import { THEMES } from './themes'
 import type { DesktopElements, Drawing } from './themes/elements'
 
 /** What Off shows in place of a scene: plain ground, and a struck-out circle. */
-const OFF = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#17181c"/><g fill="none" stroke="#a3a6b0" stroke-width="4" stroke-linecap="round"><circle cx="80" cy="45" r="17"/><path d="M68.5 56.5L91.5 33.5"/></g></svg>`
+export const OFF = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#17181c"/><g fill="none" stroke="#a3a6b0" stroke-width="4" stroke-linecap="round"><circle cx="80" cy="45" r="17"/><path d="M68.5 56.5L91.5 33.5"/></g></svg>`
 
 /** The same on the button, drawn bolder: it is a tenth of the size there. */
 const SMALL_OFF = OFF.replace('stroke-width="4"', 'stroke-width="9"').replace('r="17"', 'r="29"').replace('M68.5 56.5L91.5 33.5', 'M60 65L100 25')
