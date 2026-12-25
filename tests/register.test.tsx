@@ -306,18 +306,34 @@ test('the picker stays open while Claude works, and a click there switches at on
   await ui.unmount()
 })
 
-test('a right click opens the picker', async ($, on) => {
-  const { clock } = engine(on)
+test('the button above the input names the theme, and opens the picker while Claude works', async ($, on) => {
+  const { clock, themes } = engine(on)
   emptyBand(on)
   await start($)
   const ui = await band($)
+  const label = async () => (await ui.find({ key: 'open' }))?.props.label
+  expect(await label()).toBe('◐ Background: Aurora')
+  await $.turn.start({ text: 'hello', ...TURN })
+
+  await ui.press({ key: 'open' })
   await clock.settle()
-  const menu = await $.ui.mount({ plugin: PLUGIN, component: 'ContextMenu', requestId: 'menu', surface: 'desktop', props: {} })
-  await menu.press({ key: 'choose-background' })
+  // The picker takes the button's place, and gives it back.
+  expect(await label()).toBe(undefined)
+  await ui.press({ key: 'wind' })
+  await clock.advance(1000)
+  expect(themes.at(-1)).toMatchObject({ backdrop: { scene: 'wind' } })
+  await ui.press({ key: 'close' })
   await clock.settle()
-  expect(await ui.find({ key: 'close' })).toBeDefined()
-  expect(await menu.find({ key: 'choose-background' })).toBe(undefined)
-  await menu.unmount()
+  expect(await label()).toBe('◐ Background: Wind')
+
+  // Off keeps the button: it is the way back.
+  await ui.press({ key: 'open' })
+  await clock.settle()
+  await ui.press({ key: 'off' })
+  await clock.settle()
+  await ui.press({ key: 'close' })
+  await clock.settle()
+  expect(await label()).toBe('◐ Background: Off')
   await ui.unmount()
 })
 
@@ -330,6 +346,7 @@ for (const props of [{ isCollapsed: true }, { hasSurvey: true }]) {
     expect((await run($, '')).text).toMatch(/▸ aurora/)
     await clock.settle()
     expect(await ui.find({ key: 'close' })).toBe(undefined)
+    expect(await ui.find({ key: 'open' })).toBe(undefined)
     await ui.unmount()
   })
 }

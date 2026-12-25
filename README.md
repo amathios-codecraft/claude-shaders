@@ -56,10 +56,11 @@ To remove it, take the folder out again.
 
 ## Use
 
-- `/shader` opens a row of theme pictures above the message box. Click one to switch. **Off** stays on the left, and the themes scroll sideways beside it. The row stays until you close it. If that space is collapsed or busy, you get a text list instead.
+- The **◐ Background** button above the message box names the theme that shows. Click it for a row of theme pictures, and click one to switch. **Off** stays on the left, and the themes scroll sideways beside it. The row stays until you close it.
+- `/shader` opens the same row. If that space is collapsed or busy, you get a text list instead.
 - `/shader flame` picks one. The start of a name is enough: `/shader hor`.
-- `/shader next` moves to the next one. So does **Next background** in the right-click menu, on any spot that isn't a link, code or selected text. **Choose a background** there opens the row of pictures.
-- While Claude works, the app holds typed commands back until a pause. Clicks aren't held: use the row or the right-click menu.
+- `/shader next` moves to the next one. So does **Next background** in the right-click menu, on the text of a message, away from links, code and selected text. The app offers nothing of a mod's on empty space.
+- While Claude works, the app holds typed commands back until a pause. Clicks aren't held: use the button.
 - On a switch the old scene closes into the message box and the new one opens out of it. The app needs a second or two to start a new shader, and the dark moment between them covers that. **Off** closes the same way.
 - `/shader off` and `/shader on` switch it. The choice is remembered for new sessions.
 - **Background theme** in the settings menu sets the default.
@@ -79,7 +80,7 @@ On a laptop with two graphics chips the app may pick the slower one. There it st
 | `hooks/mood.ts` | Turns events into the eight numbers every shader reads |
 | `hooks/register.tsx` | The hooks and `/shader` |
 | `hooks/themes/index.ts` | The list of themes |
-| `hooks/picker.tsx` | The row of theme pictures above the message box |
+| `hooks/picker.tsx` | The button above the message box, and the row of theme pictures it opens |
 | `hooks/themes/look.ts` | Builds a theme's colors, glass and sounds |
 | `hooks/themes/<name>/` | One theme: `index.tsx` is its look, `scene.ts` its shader and `still.ts` its still pictures, both written by scripts |
 | `scenes/<name>.ts` | A theme's own shader code: change this, not `scene.ts` |

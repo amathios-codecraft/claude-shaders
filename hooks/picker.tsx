@@ -15,8 +15,17 @@ type Tile = { name: string; label: string; face: string }
 const OFF_TILE: Tile = { name: 'off', label: 'Off', face: OFF }
 const TILES: readonly Tile[] = Object.entries(THEMES).map(([name, { label, face }]) => ({ name, label, face }))
 
+/** What stands above the input while the picker is closed: a button that names what shows, and opens it. */
+export function pickerButton({ Box, Button }: DesktopElements, current: string, open: () => void): Drawing {
+  return (
+    <Box>
+      <Button key="open" label={`◐ Background: ${THEMES[current]?.label ?? 'Off'}`} onPress={open} />
+    </Box>
+  )
+}
+
 /**
- * The row /shader opens above the input: Off, a tile for every theme, and Close.
+ * The row that button or /shader opens above the input: Off, a tile for every theme, and Close.
  *
  * Off stays in its place on the left. The themes scroll sideways beside it, in a
  * Box that takes the width left over, whatever is in it. The app sets a row that

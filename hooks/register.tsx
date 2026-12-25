@@ -1,7 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { type Host, LEAVING, Mood } from './mood'
-import { picker } from './picker'
+import { picker, pickerButton } from './picker'
 import { chosen, findTheme, menu, nextTheme, type Pick, THEMES } from './themes'
 
 const COMMAND = 'shader'
@@ -81,7 +81,7 @@ export const register: Register = (on, options) => {
   // Both are wired once the session starts, when there is a clock and a screen.
   const host: Host = { after: () => {}, changed: () => {} }
   const mood = new Mood(host)
-  // The row above the input: whether /shader opened it, and whether it would be seen.
+  // The row above the input: whether the picker is open in it, and whether it would be seen.
   let isPicking = false
   let isPickerSeen = false
 
@@ -192,34 +192,26 @@ export const register: Register = (on, options) => {
     // Only on bare ground: a menu on a link, code or a selection is about that.
     const { link, code, selection } = e.props
     if (link !== undefined || code !== undefined || selection !== undefined) return next(e)
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const { Button, Text } = $.ui.resolve(e)
     const name = nextTheme(shown.theme)
-    const open = () => {
-      isPicking = true
-      $.ui.invalidate('ui.render')
-    }
     return (
-      <Box flexDirection="column">
-        {isPickerSeen && !isPicking && (
-          <Button key="choose-background" onPress={open}>
-            Choose a background
-          </Button>
-        )}
-        <Button key="next-background" onPress={() => choose($, shown, name)}>
-          {shown.theme === 'off' ? 'Show the living background' : 'Next background'} <Text dimColor>{THEMES[name]?.label}</Text>
-        </Button>
-      </Box>
+      <Button key="next-background" onPress={() => choose($, shown, name)}>
+        {shown.theme === 'off' ? 'Show the living background' : 'Next background'} <Text dimColor>{THEMES[name]?.label}</Text>
+      </Button>
     )
   })
 
   on('ui.render', { component: 'AbovePrompt' }, ($, e, next) => {
     if (e.surface !== 'desktop') return next(e)
     isPickerSeen = !e.props.hasSurvey && !e.props.isCollapsed
-    if (!isPicking || !isPickerSeen) return next(e)
-    const close = () => {
-      isPicking = false
+    if (!isPickerSeen) return next(e)
+    const turn = (isOpen: boolean) => () => {
+      isPicking = isOpen
       $.ui.invalidate('ui.render')
     }
-    return picker($.ui.resolve(e), shown.theme, name => choose($, shown, name), close)
+    const elements = $.ui.resolve(e)
+    return isPicking
+      ? picker(elements, shown.theme, name => choose($, shown, name), turn(false))
+      : pickerButton(elements, shown.theme, turn(true))
   })
 }
