@@ -1,0 +1,13 @@
+{
+  "name": "living-shaders",
+  "owner": {
+    "name": "Nikon"
+  },
+  "plugins": [
+    {
+      "name": "living-shaders",
+      "source": "./",
+      "description": "A living shader behind the Claude desktop app that reacts as Claude works. 19 dark themes."
+    }
+  ]
+}
