@@ -1,0 +1,4 @@
+# Folders that main makes and ignores. They stay behind when you switch to this branch.
+.claude-plugin/
+node_modules/
+preview/
