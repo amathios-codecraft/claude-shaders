@@ -40,6 +40,6 @@ To add a theme, write `scenes/<name>.ts`, run `bun run scenes` and `bun run stil
 
 `hooks/make-colors.js` is a copy of Claude Code's own helper. Leave it as it is, and copy it again when Claude Code updates.
 
-## Sharpness and the NVIDIA script
+## Sharpness
 
-On a laptop with two graphics chips the app may pick the slower one. There it starts a scene at fewer pixels, and changes how many as the chip gets busy or free, so the picture goes soft and sharp again. A scene whose weak sharpness in `claude plugin validate` is 0.75 or more is cut the least. `scripts/claude-on-nvidia.sh` starts the app on the NVIDIA card instead. Quit the app first. It moves the whole app and not just the shader, and uses more battery. It opens the app through X11, as on Wayland the app crashed at once on a laptop whose screens hang on the other chip. If it closes within 20 seconds with an error, the usual Claude opens instead. This way of starting it is untested. `--check` says what it would run without running it.
+On a slow graphics chip the app starts a scene at fewer pixels, and changes how many as the chip gets busy or free, so the picture goes soft and sharp again. A scene whose weak sharpness in `claude plugin validate` is 0.75 or more is cut the least.

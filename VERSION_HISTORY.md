@@ -5,6 +5,7 @@
 - Show six example sessions in the README, with backgrounds that move, drawn by the mod's own shaders
 - Move the notes for developers out of the README to a page of their own
 - Add the MIT license
+- Take out the script that starts the app on an NVIDIA card, and say in the README when a faster graphics chip helps
 
 ## 0.8.0 — 2026-12-25
 - Add a button above the message box that shows and names the background, and opens the picker, even while Claude works

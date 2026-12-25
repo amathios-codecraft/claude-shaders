@@ -113,7 +113,11 @@ Each theme has three quiet sounds: an answer is ready, Claude needs you, and the
 
 Every theme is dark, and puts the session in dark mode. Under Reduce Motion, or where the shader can't play, a still picture shows instead and doesn't react.
 
-If the background looks soft, the app is lowering its sharpness to keep up with your graphics chip. On Linux laptops with a second, NVIDIA chip, see [the NVIDIA script](docs/DEVELOPING.md#sharpness-and-the-nvidia-script).
+### On a computer with two graphics chips
+
+Many laptops have a slow graphics chip built into the processor and a faster separate one, such as an NVIDIA or AMD card. The app often runs on the slow one. It then lowers the background's sharpness to keep up, so the picture can turn soft, or go soft and sharp again.
+
+If you see that, try running Claude on the faster chip. Your system's graphics settings usually let you choose one for each app. It uses more battery.
 
 ## Good to know
 
